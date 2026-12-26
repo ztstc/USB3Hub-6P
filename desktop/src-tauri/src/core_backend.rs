@@ -767,6 +767,38 @@ impl RustCore {
                 } else if matches!(op, "media_prev" | "media_next" | "media_play" | "volume_up" | "volume_down") {
                     media_key(op);
                     let _ = self.write_json(&json!({"t":"ack","id":id,"ok":true,"err":""}));
+                } else if op == "ota_check_host" {
+                    /* HUB 自身的 WiFi 往往无法直连 GitHub；电脑在线时由本进程
+                     * 取正式 HUB 的 OTA manifest，再通过 USB 回传给 HUB。 */
+                    let _ = self.write_json(&json!({"t":"ack","id":id,"ok":true,"err":""}));
+                    let core = self.clone();
+                    thread::spawn(move || {
+                        let path = format!("/{}/main/hub/release/manifest.json", UPDATE_REPO);
+                        let msg = match winhttp_get_json("raw.githubusercontent.com", &path, "") {
+                            Ok((200, body)) => match serde_json::from_str::<Value>(&body) {
+                                Ok(v) => {
+                                    let version = v.get("version").and_then(|x| x.as_str()).unwrap_or("");
+                                    let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("");
+                                    if version.is_empty() || url.is_empty() {
+                                        json!({"t":"ota_manifest","error":"manifest fields missing"})
+                                    } else {
+                                        json!({
+                                            "t":"ota_manifest",
+                                            "version": version,
+                                            "url": url,
+                                            "size": v.get("size").and_then(|x| x.as_u64()).unwrap_or(0),
+                                            "notes": v.get("notes").and_then(|x| x.as_str()).unwrap_or("").chars().take(24).collect::<String>(),
+                                            "project": v.get("project").and_then(|x| x.as_str()).unwrap_or("")
+                                        })
+                                    }
+                                }
+                                Err(_) => json!({"t":"ota_manifest","error":"manifest parse failed"}),
+                            },
+                            Ok((status, _)) => json!({"t":"ota_manifest","error":format!("HTTP {}", status)}),
+                            Err(e) => json!({"t":"ota_manifest","error":e}),
+                        };
+                        let _ = core.write_json(&msg);
+                    });
                 } else if matches!(op, "shutdown" | "reboot" | "sleep" | "lock") {
                     let delay = o.get("delay_s").and_then(|v| v.as_i64()).unwrap_or(3).clamp(0, 60) as u64;
                     let accepted = op == "shutdown" && read_allow_remote_shutdown();

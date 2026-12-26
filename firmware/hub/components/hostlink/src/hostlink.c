@@ -27,6 +27,7 @@
 #include "ui_actions.h"
 #include "dsh_status.h"
 #include "ui_perf.h"
+#include "ota.h"
 
 #include "esp_log.h"
 #include "esp_system.h"
@@ -917,6 +918,16 @@ static void on_dbg(const char *line)
         hostlink_send(b);
         return;
     }
+    /* OTA 调试回读：无需等 UI 刷新即可查看检查状态与具体失败原因。 */
+    if (strcmp(cmd, "ota") == 0) {
+        const ota_info_t *o = ota_get_info();
+        char b[224];
+        snprintf(b, sizeof(b),
+                 "{\"t\":\"ota_dbg\",\"state\":%d,\"cur\":\"%s\",\"new\":\"%s\",\"err\":\"%s\",\"progress\":%d}",
+                 (int)o->state, o->cur_ver, o->new_ver, o->err, o->progress);
+        hostlink_send(b);
+        return;
+    }
     /* DSH 工作状态回读：HID / UART 都能用，用于无屏调试与回归测试。 */
     if (strcmp(cmd, "dsh") == 0) {
         dsh_status_snapshot_t st;
@@ -1451,6 +1462,8 @@ static void handle_line(const char *line)
         on_ota_chunk(line);
     } else if (strcmp(t, "ota_end") == 0) {
         on_ota_end(line);
+    } else if (strcmp(t, "ota_manifest") == 0) {
+        ota_accept_host_manifest(line);
     } else if (strcmp(t, "ack") == 0) {
         on_ack(line);
     } else if (strcmp(t, "ctl") == 0) {

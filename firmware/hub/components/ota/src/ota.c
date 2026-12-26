@@ -95,6 +95,7 @@ static SemaphoreHandle_t s_lock;
  * 不需要额外加锁，也没有临界区。s_busy 必须是 _Atomic 类型语义才正确。
  */
 static atomic_bool       s_busy;
+static atomic_bool       s_host_manifest_ok;
 
 /* 尝试独占：成功返回 true（调用方负责在任务结束时释放） */
 static bool busy_try_acquire(void)
@@ -168,53 +169,61 @@ typedef struct {
     int  size;          /* 固件字节数，可选；用于服务器 chunked 时算进度 */
 } manifest_t;
 
+typedef struct {
+    char *buf;
+    int   cap;
+    int   len;
+} ota_http_acc_t;
+
+static esp_err_t ota_http_evt(esp_http_client_event_t *e)
+{
+    ota_http_acc_t *a = (ota_http_acc_t *)e->user_data;
+    if (!a || e->event_id != HTTP_EVENT_ON_DATA || e->data_len <= 0) return ESP_OK;
+    int room = a->cap - 1 - a->len;
+    int n = e->data_len < room ? e->data_len : room;
+    if (n > 0) {
+        memcpy(a->buf + a->len, e->data, (size_t)n);
+        a->len += n;
+        a->buf[a->len] = '\0';
+    }
+    return ESP_OK;
+}
+
 static esp_err_t http_get(const char *url, char *buf, int cap, int *out_len,
                           const char *accept)
 {
+    ota_http_acc_t acc = { .buf = buf, .cap = cap, .len = 0 };
+    buf[0] = '\0';
     esp_http_client_config_t cfg = {
         .url               = url,
-        .crt_bundle_attach = esp_crt_bundle_attach,
+        .method            = HTTP_METHOD_GET,
         .timeout_ms        = 8000,
-        .keep_alive_enable = false,
+        .event_handler     = ota_http_evt,
+        .user_data         = &acc,
+        .crt_bundle_attach = esp_crt_bundle_attach,
+        .buffer_size       = 512,
+        /* raw.githubusercontent.com 同时有 AAAA/A 记录；本机只走 IPv4。 */
+        .addr_type         = HTTP_ADDR_TYPE_INET,
     };
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
-    if (!c) return ESP_FAIL;
-
-    esp_http_client_set_method(c, HTTP_METHOD_GET);
+    if (!c) return ESP_ERR_NO_MEM;
     esp_http_client_set_header(c, "Accept", accept ? accept : "application/json");
     esp_http_client_set_header(c, "User-Agent", "USBHub-6P/1");
 
-    esp_err_t err = esp_http_client_open(c, 0);
-    if (err != ESP_OK) { esp_http_client_cleanup(c); return err; }
-
-    /* esp_http_client_open() 只建立连接/发请求，**不会读响应头**。
-     * 不调用 fetch_headers 时 get_status_code() 还是 0，read() 也读不到 body，
-     * 表现就是“服务器明明返回 200，设备却报 HTTP 0”。 */
-    int content_length = esp_http_client_fetch_headers(c);
-    bool chunked = esp_http_client_is_chunked_response(c);
-    if (content_length < 0 && !chunked) {
-        ESP_LOGW(TAG, "fetch_headers failed (%d)", content_length);
-        esp_http_client_cleanup(c);
-        return ESP_ERR_INVALID_RESPONSE;
-    }
-
-    int total = 0;
-    while (total < cap - 1) {
-        int n = esp_http_client_read(c, buf + total, cap - 1 - total);
-        if (n <= 0) break;
-        total += n;
-    }
-    buf[total] = '\0';
-
+    /* 用 perform + 事件回调收 body（与天气 HTTPS 客户端同一套路径）。
+     * 之前手动 open/fetch_headers/read 在 IDF 6 上会直接报 HTTP_CONNECT。 */
+    esp_err_t err = esp_http_client_perform(c);
     int status = esp_http_client_get_status_code(c);
-    esp_http_client_close(c);
     esp_http_client_cleanup(c);
-
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "HTTPS %s failed: %s", url, esp_err_to_name(err));
+        return err;
+    }
     if (status != 200) {
         ESP_LOGW(TAG, "HTTP %d for %s", status, url);
         return ESP_ERR_INVALID_RESPONSE;
     }
-    if (out_len) *out_len = total;
+    if (out_len) *out_len = acc.len;
     return ESP_OK;
 }
 
@@ -300,6 +309,7 @@ static esp_err_t do_download(const char *url)
         .crt_bundle_attach = esp_crt_bundle_attach,
         .timeout_ms        = 20000,
         .keep_alive_enable = true,
+        .addr_type         = HTTP_ADDR_TYPE_INET,
     };
     esp_https_ota_config_t cfg = { .http_config = &http };
 
@@ -356,77 +366,84 @@ static esp_err_t do_download(const char *url)
 
 /* ---------------- 任务 ---------------- */
 
-static void check_task(void *arg)
+/* 校验通道并把 manifest 结果写入 OTA 状态；直连和上位机转发共用。 */
+static void ota_apply_manifest(manifest_t *m)
 {
-    (void)arg;
-    set_state(OTA_ST_CHECKING, NULL);
-
-    manifest_t m = { 0 };
-    esp_err_t err = fetch_manifest(&m);
-    if (err != ESP_OK) {
-        set_state(OTA_ST_FAILED, "检查失败：网络或服务器");
-        busy_release();
-        vTaskDelete(NULL);
-        return;
-    }
-
     info_lock();
-    /* 用 snprintf 而不是 strncpy：
-     * ① strncpy 的 sizeof-1 写法会让 -Wstringop-truncation 认为"可能丢数据"（-O2 下是 error）；
-     * ② 这里的目标字段本就是固定小缓冲，截断是**预期行为**（版本号/说明文字过长就砍掉），
-     *    snprintf 会把"截断"表达成显式语义，编译器和人都不会误解。
-     * ③ strncpy 还有个坑：源串短于目标时会把剩余字节全填 '\0'，白做无用功。 */
-    snprintf(s_info.new_ver, sizeof(s_info.new_ver), "%s", m.version);
-    snprintf(s_info.notes,   sizeof(s_info.notes),   "%s", m.notes);
+    snprintf(s_info.new_ver, sizeof(s_info.new_ver), "%s", m->version);
+    snprintf(s_info.notes,   sizeof(s_info.notes),   "%s", m->notes);
     info_unlock();
 
-    /* ---- 通道护栏：project 必须与本机一致 ----
-     *
-     * 为什么要在装之前拦一道：
-     *   hub（正式版，有 INA3221+CH637）和 demo（演示版，数据是生成的）
-     *   能力完全不同，但**版本号体系是共用的**。
-     *   如果两条通道的 manifest URL 贴错（人工操作很容易发生），
-     *   设备会把 demo 固件装到正式板上 —— 结果是"能开机、能滑动、
-     *   但电流全是假的"。这种故障排查成本极高：屏幕看着完全正常。
-     *
-     * project 为空是允许的（老版本 manifest 没有这个字段），
-     * 只在新 manifest 带字段时才校验。这样不会把既有部署弄坏。 */
-    {
-        const esp_app_desc_t *d = esp_app_get_description();
-        const char *self_name = d ? d->project_name : "";
-
-        if (m.project[0] && self_name[0] &&
-            strcmp(m.project, self_name) != 0) {
-            ESP_LOGE(TAG, "拒绝安装：通道不符（manifest project=%s，本机=%s）",
-                     m.project, self_name);
-            set_state(OTA_ST_FAILED, "固件版本类型不匹配");
-            busy_release();
-            return;
-        }
-        if (m.project[0]) {
-            ESP_LOGI(TAG, "通道校验通过（project=%s）", m.project);
-        }
+    const esp_app_desc_t *d = esp_app_get_description();
+    const char *self_name = d ? d->project_name : "";
+    if (m->project[0] && self_name[0] && strcmp(m->project, self_name) != 0) {
+        ESP_LOGE(TAG, "拒绝安装：通道不符（manifest project=%s，本机=%s）", m->project, self_name);
+        set_state(OTA_ST_FAILED, "固件版本类型不匹配");
+        return;
     }
-
-    if (ver_cmp(m.version, s_info.cur_ver) > 0) {
-        ESP_LOGI(TAG, "发现新版本 %s（当前 %s）", m.version, s_info.cur_ver);
-        set_state(OTA_ST_AVAILABLE, NULL);
-        /* URL / size 缓存给 install_task 用 */
-        /* URL 截断会导致下载失败，所以这里更要看清长度：超长直接判失败，
-         * 而不是截一半去下载（那只会拿到 404/空文件，现象更难查）。 */
-        if (strlen(m.url) >= sizeof(s_pending_url)) {
+    if (ver_cmp(m->version, s_info.cur_ver) > 0) {
+        ESP_LOGI(TAG, "发现新版本 %s（当前 %s）", m->version, s_info.cur_ver);
+        if (strlen(m->url) >= sizeof(s_pending_url)) {
             set_state(OTA_ST_FAILED, "服务器地址过长");
-            busy_release();
             return;
         }
-        snprintf(s_pending_url, sizeof(s_pending_url), "%s", m.url);
-        s_pending_size = m.size;
+        snprintf(s_pending_url, sizeof(s_pending_url), "%s", m->url);
+        s_pending_size = m->size;
+        set_state(OTA_ST_AVAILABLE, NULL);
     } else {
         ESP_LOGI(TAG, "已是最新 %s", s_info.cur_ver);
         s_pending_url[0] = '\0';
         s_pending_size = 0;
         set_state(OTA_ST_UP_TO_DATE, NULL);
     }
+}
+
+/* 上位机可直连 GitHub；HUB 自身网络被屏蔽时，由电脑取 manifest 后经 USB 回传。 */
+void ota_accept_host_manifest(const char *line)
+{
+    manifest_t m = { 0 };
+    if (!json_str(line, "version", m.version, sizeof(m.version)) ||
+        !json_str(line, "url", m.url, sizeof(m.url))) {
+        char host_err[32] = { 0 };
+        if (json_str(line, "error", host_err, sizeof(host_err))) {
+            set_state(OTA_ST_FAILED, "电脑获取更新信息失败");
+        } else {
+            set_state(OTA_ST_FAILED, "更新信息格式错误");
+        }
+        return;
+    }
+    json_str(line, "notes", m.notes, sizeof(m.notes));
+    json_str(line, "project", m.project, sizeof(m.project));
+    m.size = json_int(line, "size");
+    atomic_store(&s_host_manifest_ok, true);
+    ota_apply_manifest(&m);
+}
+
+static void check_task(void *arg)
+{
+    (void)arg;
+    atomic_store(&s_host_manifest_ok, false);
+    set_state(OTA_ST_CHECKING, NULL);
+
+    manifest_t m = { 0 };
+    esp_err_t err = fetch_manifest(&m);
+    if (err != ESP_OK) {
+        /* 上位机转发结果可能已经先回来；不要用直连失败把它覆盖掉。 */
+        if (!atomic_load(&s_host_manifest_ok)) {
+            char msg[48];
+            if (err == ESP_ERR_HTTP_CONNECT) {
+                snprintf(msg, sizeof(msg), "无法连接GitHub，请用上位机升级");
+            } else {
+                snprintf(msg, sizeof(msg), "检查失败：%s", esp_err_to_name(err));
+            }
+            set_state(OTA_ST_FAILED, msg);
+        }
+        busy_release();
+        vTaskDelete(NULL);
+        return;
+    }
+
+    ota_apply_manifest(&m);
     busy_release();
     vTaskDelete(NULL);
 }

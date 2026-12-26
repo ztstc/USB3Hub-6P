@@ -62,6 +62,9 @@ void ota_mark_valid(void);
 /** 当前运行的 OTA 镜像是否处于“等待启动自检确认”状态。 */
 bool ota_pending_verify(void);
 
+/** 上位机通过 USB 转发的 manifest（HUB 无法直连 GitHub 时的回退）。 */
+void ota_accept_host_manifest(const char *line);
+
 #ifdef __cplusplus
 }
 #endif

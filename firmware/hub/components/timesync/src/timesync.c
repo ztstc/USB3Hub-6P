@@ -219,6 +219,7 @@ static bool ts_http_date_once(void)
         .crt_bundle_attach = esp_crt_bundle_attach,
         .timeout_ms = 8000,
         .method = HTTP_METHOD_HEAD,
+        .addr_type = HTTP_ADDR_TYPE_INET,
     };
     esp_http_client_handle_t cli = esp_http_client_init(&cfg);
     if (!cli) return false;

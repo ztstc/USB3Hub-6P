@@ -25,6 +25,7 @@ USBHub 6P 是一块 USB3.0 六口智能扩展坞：本固件负责端口状态�
 - **自动化相关**：HUB 端支持电脑开机/关机自动翻页与 WOL 远程开关机；上位机端的程序/USB 插入规则见主 README。
 - **联网**：WiFi STA + NVS 凭据 + SoftAP 手机配网页面（`USBHub-xxxx` 热点）；WiFi/天气/时间同步。
 - **OTA**：检查 GitHub `hub/release/manifest.json`，HTTPS 下载到备用 OTA 分区并回滚确认；上位机也可通过 HID 上传固件到未运行分区。
+- **OTA 回退**：如果 HUB 的 Wi-Fi 网络无法直连 GitHub，手动检查会快速提示无法连接；USBHub Desktop 在线时，HUB 会同时请电脑代取正式 `hub/release/manifest.json` 并经 USB 回传，因此仍可在 HUB 屏幕上看到“已是最新/有新版本”。电脑网络也不可达时请用电脑端“设备配置 → 固件升级”。
 
 ## 组件结构
 
@@ -44,6 +45,7 @@ USBHub 6P 是一块 USB3.0 六口智能扩展坞：本固件负责端口状态�
 ## 上位机通信
 
 - **USB CDC NDJSON**：一行一条 JSON。HUB 周期发送 `state`（`state_ms` 可由上位机 `cfg` 配置，200–2000ms，对应 5Hz 上限）；上位机下发 `cfg`、`ctl`（翻页/动作）、`cmd`、OTA 分块等。
+- **OTA 检查回退**：HUB 手动检查时若上位机在线，会发送 `cmd op=ota_check_host`；电脑从 `raw.githubusercontent.com` 取正式 HUB manifest 后发送 `{"t":"ota_manifest","version":...}`。
 - **HID 接口**：真机调试、截屏、触摸注入、固件下载和 `dbg` 调试命令；量产/发布不依赖 HID 工具。
 - **DSH 状态**：仓库 `plugins/dsh-hub-status/` 通过局域网 UDP 19821 广播 `dsh_status`；HUB 在 6 秒无心跳后显示 DSH 离线。
 - **协议真值**：以 `components/hostlink/include/hostlink.h` 与 `components/ui/` 实现为准。

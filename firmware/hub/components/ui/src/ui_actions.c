@@ -255,6 +255,9 @@ void ui_do_act(int act, int arg)
             ui_shell_rebuild_sub();
         } else {                        /* 重新检查 */
             ota_check_async();
+            /* HUB 的 WiFi 网络可能无法直连 GitHub；电脑在线时同时让
+             * USBHub Desktop 取 hub manifest 并经 USB 回传（见 hostlink ota_manifest）。 */
+            if (hostlink_is_online()) hostlink_send_cmd("ota_check_host", 0, NULL, 0);
             ui_shell_rebuild_sub();
         }
         break;
