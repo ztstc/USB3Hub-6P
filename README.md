@@ -3,7 +3,7 @@
 一套完整的 USB3.0 六口智能扩展坞项目：**ESP32-S3 HUB 固件 + Windows 上位机 + 硬件交付物 + 协议/测试文档**。
 
 > 当前源码版本：**固件 0.9.58 / 上位机 2.0.2**  
-> 主要硬件：ESP32-S3 + CH637W USB3 HUB + INA3221×2（6 路电压/电流/功率）+ AXS15231E 560×170 触摸横屏。
+> 主要硬件：ESP32-S3 + CH637W USB3 HUB + INA3221×2（6 路电压/电流/功率）+ **YDP302BT003-V1A** 3.02英寸 170×560 触摸横屏（AXS15231E，QSPI 40MHz）。
 
 ## 项目亮点
 
@@ -81,7 +81,7 @@ flowchart TB
 
     subgraph HUB["USBHub 6P 智能 HUB"]
         HUBMCU["ESP32-S3<br/>Wi-Fi + USB Host + OTA + 双核任务"]
-        LCD["LVGL UI<br/>AXS15231E 560×170 触摸横屏"]
+        LCD["LVGL UI<br/>YDP302BT003-V1A 3.02″ 170×560 触摸屏<br/>AXS15231E QSPI 40MHz"]
         HUBIC["CH637W USB3 HUB<br/>A1~A5 + C6 六口"]
         INA["INA3221 ×2<br/>6 路电压/电流/功率采样 5Hz"]
         POWER["5V 供电 / Type-C 上行 / 保护电路"]
@@ -117,6 +117,17 @@ flowchart TB
 - 补充说明：[hardware/README.md](hardware/README.md)
 
 PCB 背面含出处不明的角色图案，已按同一权利声明处理，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+### 显示屏幕型号
+
+| 项目 | 参数 |
+|---|---|
+| 屏幕型号 | **YDP302BT003-V1A** |
+| 尺寸 / 分辨率 | 3.02 英寸 / 170×560（横屏使用 560×170） |
+| 显示驱动 | AXS15231E，QSPI 40MHz |
+| 厂商资料 / 版本页 | <https://github.com/osptek/display-tft-3.02inch-170x560/tree/main/versions/YDP302BT003-V1A> |
+
+屏幕供应方的示例程序（display-tft demo）不随本仓库分发；本仓库只包含自己编写的 BSP、LVGL 页面和驱动配置。
 
 ## 仓库结构
 

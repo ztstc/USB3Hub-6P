@@ -3,7 +3,7 @@
 > **2026-12-25 / 0.9.8**：两个 DeepSeek 余额页新增 DSH 工作状态胶囊（`DSH 工作中` / `DSH 空闲` / `DSH 离线`），由局域网 UDP 19821 心跳驱动；协议、配置与真机截图见
 > [`docs/DSH工作状态-HUB显示-2026-12-25.md`](../../docs/DSH工作状态-HUB显示-2026-12-25.md)。新增组件 `components/dsh_status/`，HID 调试回读命令 `{"t":"dbg","cmd":"dsh"}`。
 
-ESP32-S3 + CH637W + **INA3221×2（6 通道）** + AXS15231E 560×170 横屏。
+ESP32-S3 + CH637W + **INA3221×2（6 通道）** + **YDP302BT003-V1A** 3.02 英寸 170×560 横屏（AXS15231E，QSPI 40MHz；[厂商版本页](https://github.com/osptek/display-tft-3.02inch-170x560/tree/main/versions/YDP302BT003-V1A)）。
 本目录包含板级支持包、WiFi/配网、WOL、USB CDC 上位机链路、OTA 与冒烟测试；
 LVGL 页面已合入 `components/ui/`（6 主页面 + 10 子页），并在真机上通过
 **截图 + 触摸注入的自动化回归**（见 `docs/自动化测试通道-2026-12-10.md`）。

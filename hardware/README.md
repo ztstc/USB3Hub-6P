@@ -11,6 +11,9 @@
 
 PCB 设计：USB3.0 六口智能拓展坞，尺寸 90mm × 70mm，M2×4 安装孔。
 
+显示屏幕：**YDP302BT003-V1A**，3.02 英寸 170×560 触摸横屏，AXS15231E，QSPI 40MHz；厂商资料：
+<https://github.com/osptek/display-tft-3.02inch-170x560/tree/main/versions/YDP302BT003-V1A>。
+
 **版本说明：当前 README 的实拍照片与 PCB 预览都是第一代样机；第二代硬件仍在打样中，
 仓库中的 `2026-12-25第二代.zip` 是第二代设计 Gerber，不是已验证成品。**
 
