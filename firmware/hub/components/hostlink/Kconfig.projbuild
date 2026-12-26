@@ -1,0 +1,37 @@
+menu "Host link (USB CDC)"
+
+    config HOSTLINK_ENABLE
+        bool "Enable USB CDC host link (NDJSON over USB-Serial-JTAG)"
+        default y
+        help
+            启用后 USB-Serial-JTAG 由 hostlink 驱动独占，作为上位机数据通道。
+            注意：这会关闭该口的 ESP_LOG 输出（次 console 必须设成 None），
+            要看日志请接 UART0。
+
+    config HOSTLINK_RX_BUF
+        int "RX ring buffer size (bytes)"
+        default 4096
+        range 512 16384
+
+    config HOSTLINK_TX_BUF
+        int "TX ring buffer size (bytes)"
+        default 4096
+        range 512 16384
+
+    config HOSTLINK_OFFLINE_TIMEOUT_MS
+        int "Host offline timeout (ms)"
+        default 6000
+        range 1000 60000
+        help
+            超过这个时间没收到 metrics 帧即判定上位机离线。
+            规划书 §7.3 定为 6s（1Hz 心跳允许丢 5 帧）。
+
+    config HOSTLINK_STATE_PERIOD_MS
+        int "Device state frame period (ms, 0 = off)"
+        default 2000
+        range 0 60000
+        help
+            周期性向上位机上报端口功率 / 故障 / WiFi 状态，供上位机显示。
+            0 表示不上报。
+
+endmenu

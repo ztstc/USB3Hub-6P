@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>USB Hub 560×170 UI 原型 V4</title>
+<style>
+  :root{
+    --bg:#0E1013; --card:#17191E; --line:#262A31; --t1:#ECEEF1; --t2:#A7AEB8; --t3:#8B929C;
+    --green:#3ECF8E; --amber:#F2B33D; --red:#F0553C; --blue:#4C8DFF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0A0B0D;color:#cfd3d9;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+       display:flex;flex-direction:column;align-items:center;padding:24px 16px 50px}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;justify-content:center;max-width:660px}
+  .bar span{font-size:12px;color:#6d747e}
+  .tab{font-size:12px;padding:5px 9px;border:1px solid #262a31;border-radius:6px;background:#14161a;color:#a9b0ba;cursor:pointer}
+  .tab:hover{border-color:#39414c;color:#e6e9ee}
+  .tab.on{background:#1d2a22;border-color:#2f6f52;color:#8fe3bb}
+  .bezel{background:#1b1e23;padding:10px;border-radius:14px;border:1px solid #2a2e35}
+  .wrap{overflow:hidden;border-radius:6px}
+  .screen{width:560px;height:170px;background:var(--bg);position:relative;overflow:hidden;transform-origin:top left;user-select:none;touch-action:none}
+
+  .status{position:absolute;left:0;top:0;width:560px;height:28px;display:flex;align-items:center;padding:0 12px;gap:9px;font-size:13px}
+  /* V0.19：待机页不再整条隐藏状态栏，只留右侧 WiFi + 功率；
+     页面内的 .c-end 同步隐藏，避免出现两份。与 LVGL 的 shell_header() 待机态一致。 */
+  .screen.nostatus .status > :not(.right){display:none}
+  .screen.nostatus .status .alert{display:none}
+  .screen.nostatus .c-end{display:none}
+  .clock-s{font-weight:500;color:var(--t1);font-variant-numeric:tabular-nums}
+  .date-s{font-size:11px;color:var(--t3)}
+  .link{display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border-radius:8px;
+        background:#14251c;color:#7fe0b0;border:1px solid #24503c}
+  .link.u2{background:#241f10;color:#e2c07a;border-color:#4a3c1c}
+  .link.none{background:#1c1e22;color:#868d97;border-color:#2c3037}
+  .dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block}
+  .right{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t3)}
+  .right b{color:var(--t1);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+  .alert{display:flex;align-items:center;gap:4px;font-size:11px;color:#ff9d8c;background:#2a1512;
+         border:1px solid #5f2c26;border-radius:8px;padding:3px 7px;cursor:pointer}
+  .alert.hide{display:none}
+  .alert b{color:#ffb4a6;font-weight:500;font-size:11px}
+
+  .pages{position:absolute;left:0;top:28px;width:560px;height:128px}
+  .screen.nostatus .pages{top:0;height:170px}
+  .page{position:absolute;inset:0;opacity:0;transform:translateX(10px);transition:opacity .14s,transform .14s;pointer-events:none}
+  .page.on{opacity:1;transform:none;pointer-events:auto}
+
+  /* 端口方块：行高全部显式，杜绝溢出 */
+  .tiles{display:flex;gap:4px;padding:5px 12px 0}
+  .tile{width:86px;height:116px;border-radius:7px;background:var(--card);border:1px solid var(--line);
+        padding:7px 8px;position:relative;cursor:pointer;overflow:hidden}
+  .tile:hover{border-color:#3a4048}
+  .tile .no{font-size:12px;line-height:14px;color:var(--t2);font-weight:500}
+  .tile .st{position:absolute;right:9px;top:9px;width:7px;height:7px;border-radius:50%}
+  .tile .spd{font-size:20px;line-height:24px;font-weight:500;color:var(--t1);margin-top:9px;white-space:nowrap}
+  /* 中文状态与 5G/480M 同字号：不再用 .cjk 降级到 16px */
+  .tile .amp{font-size:16px;line-height:18px;font-weight:500;color:var(--t1);margin-top:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tile .amp small{font-size:11px;color:#8b929c;margin-left:1px}
+  .tile .volt{font-size:11px;line-height:13px;color:var(--t3);margin-top:4px;font-variant-numeric:tabular-nums}
+  .tile.g{border-color:#2b5c46;background:#12211a}
+  .tile.g .no,.tile.g .volt{color:#7FD8B4}
+  .tile.a{border-color:#5c4a22;background:#211a10}
+  .tile.a .no,.tile.a .volt{color:#F0C572}
+  .tile.r{border-color:#5f2c26;background:#241413}
+  .tile.r .no,.tile.r .volt{color:#F0A093}
+
+  /* 待机页 */
+  /* V0.18：待机页去掉开机按钮后右半空 → 改双栏，两栏各占一半、竖线落在正中 */
+  .idle{position:absolute;inset:0;display:flex;align-items:center;padding:0}
+  .idle .col{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+  .idle .sep{flex:0 0 1px;width:1px;height:96px;background:#1d2128}
+  .igrp{display:flex;flex-direction:column}
+  .idle .c-end{position:absolute;right:18px;top:36px;height:auto;justify-content:flex-start;align-items:flex-end;gap:9px;padding-right:0}
+  .idle-time{font-size:62px;font-weight:300;color:#fff;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .idle-date{font-size:12px;color:var(--t3);margin-top:11px;letter-spacing:.6px}
+  .wx-t{font-size:34px;color:var(--t1);font-weight:400;line-height:1.05}
+  .wx-c{font-size:12px;color:var(--t2);margin-top:8px}
+  .wx-s{font-size:11px;color:var(--t3);margin-top:4px}
+  .idle-top{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t3)}
+  .wake{position:relative;width:88px;height:88px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+  .wakeimg{position:absolute;left:50%;top:50%;width:72px;height:72px;transform:translate(-50%,-50%);
+           pointer-events:none;transition:transform .1s,filter .12s}
+  .wakering{position:absolute;inset:0;pointer-events:none}
+  .wake.pressing .wakeimg,.wakebig.pressing .wakeimg{transform:translate(-50%,-50%) scale(.94);filter:brightness(1.25)}
+
+  /* 波形 */
+  .p2{display:flex;gap:10px;height:126px;padding:4px 12px 0}
+  .chartbox{width:356px;height:120px;background:#12141a;border:1px solid #20242b;border-radius:6px}
+  .side{flex:1;min-width:0}
+  .chips{display:flex;gap:4px;margin-bottom:6px}
+  .chip{font-size:11px;padding:3px 7px;border-radius:5px;background:#191c22;color:#7d848e;border:1px solid #262a31;cursor:pointer}
+  .chip.on{background:#1b2733;border-color:#2f4d66;color:#8bbdf0}
+  .kv{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-top:5px}
+  .kv b{color:var(--t1);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+  .reset-btn{margin-top:5px;font-size:11px;color:#8b929c;border:1px solid #2c3037;border-radius:5px;padding:4px 0;text-align:center;cursor:pointer}
+  .reset-btn:hover{border-color:#4a5058;color:#e6e9ee}
+
+  /* 性能 */
+  .p3{display:flex;gap:8px;height:126px;padding:4px 12px 0;align-items:center}
+  .g{flex:1 1 0;min-width:0}
+  .g-l{font-size:11px;color:var(--t3)}
+  .g-v{font-size:26px;color:#fff;font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
+  .g-v small{font-size:11px;color:var(--t3);margin-left:2px}
+  .g-b{height:5px;background:#20242b;border-radius:3px;margin-top:8px;overflow:hidden}
+  .g-b i{display:block;height:100%;border-radius:3px;background:var(--blue)}
+  .g-s{font-size:11px;color:var(--t3);margin-top:5px}
+
+  /* 远程开机 */
+  .p4{display:flex;gap:16px;height:126px;padding:4px 12px 0;align-items:center;justify-content:center}
+  .hostcard{width:330px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;position:relative}
+  .host-n{font-size:17px;color:var(--t1);font-weight:500}
+  .host-m{font-size:12px;color:var(--t3);margin-top:7px;font-family:ui-monospace,Consolas,monospace;letter-spacing:.7px}
+  .host-st{display:flex;align-items:center;gap:6px;font-size:12px;color:#e8b78f;margin-top:11px}
+  .host-w{height:1px;background:#1e232a;margin:9px 0}
+  .gear{position:absolute;right:9px;top:9px;width:24px;height:24px;border-radius:6px;display:flex;
+        align-items:center;justify-content:center;cursor:pointer;border:1px solid transparent}
+  .gear:hover{background:#20242b;border-color:#2c3037}
+  .wakebig{position:relative;width:88px;height:88px;cursor:pointer;flex:0 0 auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+
+  /* 设置 */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 20px 0;height:126px}
+  .cell{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;
+        display:flex;flex-direction:column;justify-content:center}
+  .cell:hover{border-color:#3c434c}
+  .cell .k{font-size:13px;color:var(--t1);font-weight:500}
+  .cell .v{font-size:11px;color:var(--t3);margin-top:3px}
+
+  /* 子页 */
+  .sub{position:absolute;left:0;top:0;width:560px;height:170px;background:var(--bg);display:none;z-index:5}
+  .sub.on{display:block}
+  .sub-h{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid #1c2027}
+  .back{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .back:hover{background:#1c2027}
+  .sub-t{font-size:13px;color:var(--t1);font-weight:500}
+  .sub-b{height:140px;padding:8px 14px;font-size:12px;color:var(--t2);line-height:1.55}
+  .row2{display:flex;justify-content:space-between;align-items:center;height:29px;border-bottom:1px solid #1a1e25;font-size:12px}
+  /* V0.20：WiFi 页多了底部说明，三行压紧一点才能全部放进 140px */
+  #sub-wifi .row2{height:23px}
+  /* V0.22：亮度页多了「自动息屏」档位与底部提示，压缩行高才放得进 140px */
+  #sub-disp{padding-top:6px}
+  #sub-disp .row2{height:25px}
+  .row2 b{color:var(--t1);font-weight:500}
+  .btn{display:inline-block;font-size:12px;padding:6px 12px;border-radius:6px;border:1px solid #2c3037;
+       background:#16181d;color:#cfd3d9;cursor:pointer;margin-right:8px}
+  .btn.primary{background:#1b2733;border-color:#33566f;color:#9ccbf0}
+  .btn.warn{background:#2a1a17;border-color:#5a322a;color:#eba192}
+  .btn.sel{background:#1d2a22;border-color:#2f6f52;color:#8fe3bb}
+  .btn.off{opacity:.35;pointer-events:none}
+  .ok{color:#7fe0b0}
+
+  /* WiFi 配网：设备屏三视图 + 手机配网页（模拟） */
+  .wf-view{display:none}
+  .wf-view.on{display:block}
+  .wf-h{font-size:11px;color:var(--t3);margin:0 0 2px}
+  .wf-row{display:flex;align-items:center;gap:8px;height:22px;border-bottom:1px solid #1a1e25;cursor:pointer;font-size:12px}
+  .wf-row:hover{background:#191c22}
+  .wf-row.sel{background:#1b2733}
+  .wf-row b{flex:1;color:var(--t1);font-weight:500}
+  .wf-row .lock{font-size:10px;color:#7d848e;border:1px solid #333941;border-radius:3px;padding:0 3px}
+  .wf-sig{display:inline-flex;align-items:flex-end;gap:1px;height:10px}
+  .wf-sig i{display:block;width:3px;height:4px;background:#333941}
+  .wf-sig i:nth-child(2){height:6px}.wf-sig i:nth-child(3){height:8px}.wf-sig i:nth-child(4){height:10px}
+  .wf-sig i.on{background:#8bbdf0}
+  /* V0.13：地址卡按内容算高，两行不溢出；配网页改单列，窄屏不再裁右列 */
+  .wf-addr{width:100%;height:60px;box-sizing:border-box;border:1px solid #262a31;
+           border-radius:8px;background:var(--card);padding:6px 12px;font-size:11px;color:var(--t3);line-height:1.5}
+  .wf-addr-ip{font-size:22px;color:var(--t1);font-weight:500;line-height:1.15;margin-bottom:2px}
+  .wf-steps{margin-top:6px;font-size:12px;line-height:1.5;color:var(--t2)}
+  .wf-step{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .wf-step b{font-size:11px;font-weight:400;color:#f0c572;white-space:nowrap;flex:0 0 auto}
+  .wf-phone{border:1px solid #3a414a;border-radius:10px;background:#12151a;padding:6px 10px;font-size:11px}
+  .wf-phone select,.wf-phone input:not([type=checkbox]){width:100%;background:#0d1014;border:1px solid #333941;border-radius:5px;
+          color:var(--t1);font-size:12px;padding:4px 6px;margin:2px 0;box-sizing:border-box}
+  .wf-phone input[type=checkbox]{width:auto;margin:0 2px}
+
+  /* 亮度：分段滑块 */
+  .segwrap{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+  .segbar{display:flex;gap:3px;flex:1;height:22px;touch-action:none}
+  .segbar i{flex:1;background:#22262c;border-radius:3px;cursor:pointer;transition:background .12s}
+  .segbar i.on{background:#D9DEE5}
+  .segval{font-size:14px;color:var(--t1);width:46px;text-align:right;font-variant-numeric:tabular-nums}
+  /* 图片按钮的按下态由 .wakeimg 规则统一处理 */
+
+  .city{display:flex;gap:8px;height:100px;margin-top:4px}  .prov{width:146px;border-right:1px solid #1c2027;padding-right:6px}
+  .ctyl{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;padding-left:4px}
+  .it{font-size:12px;padding:5px 10px;border-radius:6px;color:#9aa1ab;cursor:pointer;border:1px solid transparent}
+  .it:hover{background:#191c22}
+  .it.on{background:#1b2733;border-color:#33566f;color:#9ccbf0}
+
+  /* 故障页 */
+  .fi{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid #4a2723;
+      background:#1d1412;border-radius:8px;margin-bottom:8px}
+  .fi-t{font-size:14px;color:#ffb4a6;font-weight:500}
+  .fi-d{font-size:11px;color:#9b8681;margin-top:4px}
+  .fi-none{font-size:13px;color:#5c636d;text-align:center;padding-top:34px}
+
+  .dots{position:absolute;bottom:5px;left:0;width:560px;display:flex;justify-content:center;gap:8px;transition:opacity .3s}
+  .dots i{width:4px;height:4px;border-radius:50%;background:#4e5663}
+  .dots i.on{background:#c7d3e3;width:14px;border-radius:2px}
+  .dots.hide{opacity:0}
+  .note-out{max-width:620px;font-size:12px;color:#6d747e;line-height:1.7;margin-top:14px;text-align:center}
+  .note-out b{color:#98a1ac;font-weight:500}
+  /* 截图模式：只留屏幕 */
+  body.shotmode{padding:0;display:block;background:#0E1013}
+  body.shotmode .bar,body.shotmode .note-out{display:none}
+  body.shotmode .bezel{padding:0;border:none;border-radius:0;background:#0E1013}
+</style>
+</head>
+<body>
+<script id="wake-assets">
+var WAKE_IMG = {"normal": "data:image/png;base64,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", "press": "data:image/png;base64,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", "on": "data:image/png;base64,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"};
+</script>
+
+<div class="bar">
+  <span>主页面</span>
+  <button class="tab on" data-p="1">① 端口</button>
+  <button class="tab" data-p="0">② 待机</button>
+  <button class="tab" data-p="2">③ 波形</button>
+  <button class="tab" data-p="3">④ 性能</button>
+  <button class="tab" data-p="4">⑤ 开机</button>
+  <button class="tab" data-p="5">⑥ 设置</button>
+  <span>|</span>
+  <button class="tab" id="z1">1×</button>
+  <button class="tab on" id="z2">2×</button>
+</div>
+
+<div class="bezel">
+  <div class="wrap" id="wrap">
+    <div class="screen" id="screen">
+
+      <div class="status">
+        <div class="clock-s" id="s-time">23:14</div>
+        <div class="date-s" data-zh="11/30 周一" data-en="Mon 11/30">11/30 周一</div>
+        <div class="link" id="s-link"><span class="dot"></span><span id="s-link-t">上行 5G</span></div>
+        <div class="right">
+          <div class="alert hide" id="s-alert">
+            <svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.4 11 10.2H1L6 1.4z" fill="none" stroke="#ffb4a6" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 4.6v2.6" stroke="#ffb4a6" stroke-width="1.2" stroke-linecap="round"/><circle cx="6" cy="8.9" r=".65" fill="#ffb4a6"/></svg>
+            <b>1 项异常提示</b>
+          </div>
+          <span id="s-wifi"></span><b id="s-pwr">28.5W</b>
+        </div>
+      </div>
+
+      <div class="pages">
+        <div class="page on" data-page="1"><div class="tiles" id="tiles"></div></div>
+
+        <!-- 待机 -->
+        <div class="page" data-page="0">
+          <div class="idle">
+            <div class="col c-time">
+              <div class="igrp">
+                <div class="idle-time" id="i-time">23:14</div>
+                <div class="idle-date" data-zh="11 月 30 日 · 周一" data-en="Nov 30 · Monday">11 月 30 日 · 周一</div>
+              </div>
+            </div>
+            <div class="sep"></div>
+            <div class="col c-wx">
+              <div class="igrp">
+                <div class="wx-t">18°</div>
+                <div class="wx-c" data-zh="多云" data-en="Cloudy">多云</div>
+                <div class="wx-s" id="i-city" data-zh="北京 · 62%" data-en="Beijing · 62%">北京 · 62%</div>
+              </div>
+            </div>
+            <div class="col c-end">
+              <div class="idle-top"><span id="i-wifi"></span><span>3.2W</span></div>
+              <!-- V0.13：待机页去掉开机按钮，只显示时钟/天气/联网状态；
+                   唤醒入口只在 P4 远程开机页 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 波形 -->
+        <div class="page" data-page="2">
+          <div class="p2">
+            <div class="chartbox"><canvas id="wave" width="356" height="120"></canvas></div>
+            <div class="side">
+              <div class="chips" id="chips"></div>
+              <div class="kv"><span data-zh="当前" data-en="Now">当前</span><b id="w-now">1.21 A</b></div>
+              <div class="kv"><span data-zh="电压" data-en="Volt">电压</span><b id="w-volt">5.02 V</b></div>
+              <div class="kv"><span data-zh="累计" data-en="Charge">累计</span><b id="w-e">2.84 Ah</b></div>
+              <div class="reset-btn" id="w-reset">长按重置电量</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 性能 -->
+        <div class="page" data-page="3">
+          <div class="p3">
+            <div class="g"><div class="g-l">CPU</div><div class="g-v" id="g-cpu">23<small>%</small></div>
+              <div class="g-b"><i id="b-cpu" style="width:23%"></i></div><div class="g-s">i7-13700 · 58°C</div></div>
+            <div class="g"><div class="g-l">GPU</div><div class="g-v" id="g-gpu">41<small>%</small></div>
+              <div class="g-b"><i id="b-gpu" style="width:41%;background:#3ECF8E"></i></div><div class="g-s">RTX 4070 · 63°C</div></div>
+            <div class="g"><div class="g-l" data-zh="内存" data-en="RAM">内存</div><div class="g-v" id="g-ram">35<small>%</small></div>
+              <div class="g-b"><i id="b-ram" style="width:35%;background:#F2B33D"></i></div><div class="g-s">11.4 / 32 GB</div></div>
+            <div class="g"><div class="g-l" data-zh="网络" data-en="NET">网络</div><div class="g-v" id="g-net">12.4<small>MB/s</small></div>
+              <div class="g-b"><i id="b-net" style="width:18%;background:#9b8cff"></i></div><div class="g-s">↑0.8 · ↓12.4</div></div>
+          </div>
+        </div>
+
+        <!-- 开机：单目标，无卡片浮层、无小字 -->
+        <div class="page" data-page="4">
+          <div class="p4">
+            <div class="hostcard">
+              <div class="host-n">DESKTOP-STUDIO</div>
+              <div class="host-m">AA:BB:CC:DD:EE:FF</div>
+              <div class="host-st" id="wol-st"><span class="dot" style="background:#e8b78f"></span><span>已关机</span></div>
+            </div>
+            <div class="wakebig" id="wake-big">
+              <img class="wakeimg" id="img-big" alt="长按 1.5 秒开机">
+              <svg class="wakering" width="88" height="88" viewBox="0 0 88 88">
+                <circle cx="44" cy="44" r="41" fill="none" stroke="#242a31" stroke-width="3"/>
+                <circle id="ring-big" cx="44" cy="44" r="41" fill="none" stroke="#3ECF8E" stroke-width="3.5"
+                        stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- 设置 -->
+        <div class="page" data-page="5">
+          <div class="grid">
+            <div class="cell" data-sub="lang"><div class="k" data-zh="语言" data-en="Language">语言</div><div class="v" data-zh="简体中文" data-en="Chinese">简体中文</div></div>
+            <div class="cell" data-sub="wifi"><div class="k">WiFi</div><div class="v" id="cell-wifi">Home-5G</div></div>
+            <div class="cell" data-sub="weather"><div class="k" data-zh="天气位置" data-en="Weather">天气位置</div><div class="v" id="cell-wx">北京 · 手动</div></div>
+            <div class="cell" data-sub="power"><div class="k" data-zh="端口状态" data-en="Port status">端口状态</div><div class="v">6 口 · 实时</div></div>
+            <div class="cell" data-sub="disp"><div class="k" data-zh="显示与亮度" data-en="Display">显示与亮度</div><div class="v" id="cell-br">中 · 60%</div></div>
+            <div class="cell" data-sub="about"><div class="k" data-zh="关于" data-en="About">关于</div><div class="v">v0.9.0</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dots" id="dots"></div>
+
+      <!-- 子页 -->
+      <div class="sub" id="sub-lang">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t" data-zh="语言" data-en="Language">语言</div></div>
+        <div class="sub-b">
+          <span class="btn primary" onclick="setLang('zh')">简体中文</span>
+          <span class="btn" onclick="setLang('en')">English</span>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-wifi">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t">WiFi</div>
+          <span style="margin-left:auto;font-size:11px;color:var(--t3)" id="wifi-conn-state">已连接</span></div>
+        <div class="sub-b">
+
+          <!-- 视图 1：当前网络（设备屏幕） -->
+          <div class="wf-view on" data-v="status">
+            <div class="row2"><span>当前网络</span>
+              <b style="display:flex;align-items:center;gap:6px"><span id="wifi-bars"></span><span id="wifi-ssid">Home-5G</span></b></div>
+            <div class="row2"><span>IP</span><b id="wifi-ip">192.168.1.42</b></div>
+            <div class="row2" style="border:none"><span>状态</span><b id="wifi-state" class="ok">已连接 · -58 dBm</b></div>
+            <div style="margin-top:6px">
+              <span class="btn primary" id="w-btn-prov" style="margin:0 4px 0 0">用手机配置网络</span>
+              <span class="btn warn" id="w-btn-forget" style="margin:0">忘记网络</span>
+            </div>
+            <div style="margin-top:4px;font-size:10px;color:var(--t3)">热点 USBHub-3F2A · 手机打开 192.168.4.1</div>
+          </div>
+
+          <!-- 视图 2：扫描结果 / 选择 SSID（设备屏幕，对应 netwifi_scan） -->
+          <div class="wf-view" data-v="scan">
+            <div class="wf-h">可用网络 · 点击选择</div>
+            <div id="wf-list"></div>
+            <div><span class="btn" id="w-scan-back">返回</span>
+              <span class="btn primary" id="w-scan-next">下一步：手机输密码</span></div>
+          </div>
+
+          <!-- 视图 3：SoftAP 配网引导（直接显示地址，不放扫不出来的假二维码） -->
+          <div class="wf-view" data-v="prov">
+            <!-- V0.13：单列布局。设备屏无法打开手机浏览器，因此不放
+                 "打开手机配网页"按钮；返回用头部 ←。
+                 手机端配网页仍可用深链 #wifiv=phone 单独查看（非设备屏）。
+                 注意：下面写死的 USBHub-3F2A 只是原型示例，对应模拟 WiFi STA MAC
+                 A4:83:E7:2C:3F:2A 的末两字节 3F:2A。真机由固件
+                 netwifi_get_ap_ssid() 从实际 eFuse MAC 派生 USBHub-XXXX，
+                 UI 必须读该 API 返回值，不能硬编码。 -->
+            <div class="wf-addr">
+              <div class="wf-addr-ip">192.168.4.1</div>
+              <div>手机浏览器打开 · 热点 USBHub-3F2A</div>
+            </div>
+            <div class="wf-steps">
+              <div class="wf-step"><span>1  连接热点 USBHub-3F2A</span><b id="wf-prov-st">等待手机接入…</b></div>
+              <div>2  选网络 + 填密码 + 开机 MAC</div>
+              <div>3  提交后自动连回 WiFi</div>
+            </div>
+          </div>
+
+          <!-- 视图 4：手机配网页（模拟，非设备屏幕） -->
+          <div class="wf-view" data-v="phone">
+            <div class="wf-phone">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="color:var(--t1);font-size:12px">USBHub 配网 · 192.168.4.1</span>
+                <span style="color:var(--t3);font-size:10px">手机浏览器（非设备屏）</span>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:6px">
+                <div style="flex:1;min-width:0">
+                  <div style="color:var(--t3)">选择网络</div>
+                  <select id="wf-ssid"></select>
+                </div>
+                <div style="flex:1;min-width:0">
+                  <div style="color:var(--t3)">密码 <label style="font-size:10px"><input type="checkbox" id="wf-show" style="vertical-align:middle"> 显示</label></div>
+                  <input type="password" id="wf-pass" placeholder="至少 8 位">
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:end;margin-top:6px">
+                <div style="flex:1;min-width:0">
+                  <div style="color:var(--t3)">开机 MAC（可选）</div>
+                  <input id="wf-mac" placeholder="AA:BB:CC:DD:EE:FF">
+                </div>
+                <span class="btn" id="w-phone-back">返回</span>
+                <span class="btn primary" id="wf-submit">连接</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视图 5：连接结果（设备屏幕） -->
+          <div class="wf-view" data-v="result">
+            <div style="text-align:center;padding-top:20px">
+              <div id="wf-res-t" style="font-size:16px;color:var(--t1)">正在连接…</div>
+              <div id="wf-res-d" style="font-size:12px;color:var(--t3);margin-top:8px">正在发起关联</div>
+              <div style="margin-top:14px"><span class="btn" id="w-res-back">返回 WiFi</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="sub" id="sub-weather">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t">天气位置</div></div>
+        <div class="sub-b">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="btn" id="wx-auto">按 IP 自动</span>
+            <span style="font-size:11px;color:#5c636d" id="wx-auto-s">关闭</span>
+            <span style="flex:1"></span>
+            <span class="btn primary" id="wx-pick">选择城市 ›</span>
+          </div>
+          <div class="row2" style="margin-top:8px"><span>当前城市</span><b id="wx-cur">北京</b></div>
+          <div class="row2" style="border:none"><span>坐标</span><b id="wx-coord">39.90, 116.41</b></div>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-city">
+        <div class="sub-h"><div class="back" id="city-back"></div><div class="sub-t">选择城市</div>
+          <span style="margin-left:auto;font-size:11px;color:#5c636d" id="city-picked">北京</span></div>
+        <div class="sub-b" style="padding:4px 14px">
+          <div class="city"><div class="prov" id="prov"></div><div class="ctyl" id="cty"></div></div>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-power">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t">端口状态</div></div>
+        <div class="sub-b">
+          <div style="display:flex;gap:6px">
+            <span class="chip on" style="cursor:default">1# 1.21A</span><span class="chip on" style="cursor:default">2# 0.68A</span>
+            <span class="chip on" style="cursor:default">3# 0.15A</span><span class="chip" style="cursor:default">4# 空闲</span>
+            <span class="chip" style="cursor:default;border-color:#8a5a2a;color:#e0b070">5# 疑似限流</span><span class="chip on" style="cursor:default">6# 0.74A</span>
+          </div>
+          <div class="row2" style="margin-top:8px;border:none"><span>6 口合计</span><b>4.26 A · 21.3 W</b></div>
+          <div style="margin-top:6px"><span class="btn warn" id="reset-all">长按重置全部电量</span></div>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-disp">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t">显示与亮度</div></div>
+        <div class="sub-b" style="padding:10px 14px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#8b929c">
+            <span>亮度</span><span style="color:#5c636d">8 档可调</span>
+          </div>
+          <div class="segwrap"><div class="segbar" id="lv"></div><div class="segval" id="lv-val">62%</div></div>
+          <div class="row2"><span>夜间自动降亮</span><b class="ok">22:00–07:00 → 25%</b></div>
+          <div style="display:flex;align-items:center;gap:6px;height:25px">
+            <span style="font-size:12px;color:#8b929c">自动息屏</span>
+            <span style="flex:1"></span>
+            <span class="chip on" data-off="0">5 分</span><span class="chip" data-off="1">10 分</span>
+            <span class="chip" data-off="2">30 分</span><span class="chip" data-off="3">永不</span>
+          </div>
+          <div style="font-size:10px;color:#5c636d">调亮后立即生效 · 息屏仅在主机离线时生效</div>
+        </div>
+      </div>
+
+      <!-- 故障汇总页：V1.7 改为只读告警，无恢复/忽略按钮 -->
+      <div class="sub" id="sub-fault">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t">异常提示</div>
+          <span style="margin-left:auto;font-size:11px;color:#ff9d8c" id="fault-count">1 项提示</span></div>
+        <div class="sub-b" style="padding:8px 14px;display:flex;gap:12px">
+          <div style="flex:1" id="fault-list"></div>
+          <div style="width:146px;border:1px solid #262a31;background:#17191e;border-radius:8px;
+                      padding:8px 10px;box-sizing:border-box;font-size:11px;color:#8b929c;line-height:1.65">
+            <b style="color:#cfd3d9;font-weight:500">建议</b><br>
+            重新插拔该口设备<br>或更换数据线<br>仍异常请联系售后
+          </div>
+        </div>
+      </div>
+
+      <div class="sub" id="sub-about">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t">关于</div></div>
+        <div class="sub-b">
+          <div class="row2" id="about-model" style="cursor:default"><span>型号</span><b>USB3-HUB-7P</b></div>
+          <div class="row2"><span>固件</span><b>v0.9.0</b></div>
+          <div class="row2" style="border:none;cursor:pointer" data-sub="update"><span>固件更新</span><b style="font-weight:500">v0.9.0 <span style="color:#7fe0b0;font-weight:400">· 有新版本 v1.1.0</span> ›</b></div>
+          <!-- 测试用入口默认隐藏：连点「型号」5 次才出现（与 LVGL 版一致） -->
+          <div style="margin-top:10px;display:none" id="sim-fault-wrap"><span class="btn warn" id="sim-fault">模拟疑似限流（演示）</span></div>
+        </div>
+      </div>
+
+      <!-- 固件更新（OTA）：四种状态共用一张卡，靠 JS 切 -->
+      <div class="sub" id="sub-update">
+        <div class="sub-h"><div class="back" data-back></div><div class="sub-t">固件更新</div>
+          <div style="margin-left:auto;font-size:11px;color:var(--t3)">v0.9.0</div></div>
+        <div class="sub-b" style="padding:6px 14px">
+          <div id="upd-card" style="height:78px;border:1px solid #262a31;border-radius:8px;background:#17191e;padding:10px 12px;display:flex;gap:12px;box-sizing:border-box">
+            <div id="upd-ico" style="width:30px;height:30px;border-radius:50%;background:#14251c;flex:none;display:flex;align-items:center;justify-content:center"></div>
+            <div style="flex:1;min-width:0">
+              <div id="upd-title" style="font-size:15px;color:var(--t1);font-weight:500">已是最新版本</div>
+              <div id="upd-desc" style="font-size:11px;color:var(--t3);margin-top:6px">当前 v0.9.0 · 上次检查 2 分钟前</div>
+              <div id="upd-bar" style="display:none;margin-top:8px;width:508px;height:8px;background:#21252b;border-radius:4px;overflow:hidden">
+                <div style="width:42%;height:8px;background:#3ECF8E;border-radius:4px"></div>
+              </div>
+              <div id="upd-meta" style="display:none;font-size:11px;color:var(--t3);margin-top:4px">1.2 MB / 2.9 MB · 约 4 秒</div>
+            </div>
+            <!-- V0.20：两个动作横排在同一基线，次要「稍后」在左、主要按钮在右，
+                 旧版是上下两行且「稍后」是裸文字，看着散 -->
+            <div style="display:flex;flex-direction:row;align-items:center;gap:8px;flex:none">
+              <span class="btn" id="upd-later" style="margin:0;padding:6px 12px;display:none">稍后</span>
+              <span class="btn" id="upd-btn" style="margin:0;padding:6px 14px">重新检查</span>
+              <span id="upd-sub" style="font-size:11px;color:var(--t3)"></span>
+            </div>
+          </div>
+          <!-- 自动检查更新已删除：固件更新与端口连接无关，更新只在点按钮时发生 -->
+          <div style="margin-top:8px;font-size:11px;color:var(--t3)">更新不影响端口供电，可随时进行</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="note-out">
+  <b>V1.7</b>：ESP32 改为纯观测——端口电源由 CH637W 组级管理，CH217A 自主限流；页面只显示只读的「疑似限流」提示。<br>
+  <b>试试</b>：点右上角 WiFi 图标循环 4 格→断网；在"设置 → 关于 → 模拟疑似限流"看只读告警；按住电源键看环形进度。<br>
+  <b>深链</b>：#update=latest / #update=avail / #update=dl / #update=fail，或 #sub=update,update=avail。
+</div>
+
+<script>
+(function(){
+  const S=560,H=170;
+  let scale=2,page=1,selPort=0,lang='zh';
+  const screen=document.getElementById('screen'),wrap=document.getElementById('wrap');
+  function applyScale(){screen.style.transform='scale('+scale+')';wrap.style.width=(S*scale)+'px';wrap.style.height=(H*scale)+'px';}
+  applyScale();
+  document.getElementById('z1').onclick=function(){scale=1;applyScale();tabs()};
+  document.getElementById('z2').onclick=function(){scale=2;applyScale();tabs()};
+
+  /* ---------- SVG ---------- */
+  function wifiSvg(level,color,size){
+    size=size||15; const on=color||'#7fe0b0', off='#3C424B';
+    const bars=[[0,9,5],[4.7,6.2,7.8],[9.4,3.4,10.6],[14.1,0.4,13.6]];
+    let s='<svg width="'+(size*1.25)+'" height="'+size+'" viewBox="0 0 17.4 14" style="display:block">';
+    bars.forEach(function(b,i){
+      s+='<rect x="'+b[0]+'" y="'+b[1]+'" width="3" height="'+b[2]+'" rx="1" fill="'+(i<level?on:off)+'"/>';
+    });
+    if(level===0){
+      s+='<path d="M1.4 12.9 16.4 1.3" stroke="#0E1013" stroke-width="4.2" stroke-linecap="round"/>';
+      s+='<path d="M1.4 12.9 16.4 1.3" stroke="#C8CED6" stroke-width="2" stroke-linecap="round"/>';
+    }
+    return s+'</svg>';
+  }
+  const CHEV='<svg width="11" height="11" viewBox="0 0 10 10"><path d="M6.6 1.6 3.2 5l3.4 3.4" stroke="#8bbdf0" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.querySelectorAll('.back').forEach(function(b){b.innerHTML=CHEV});
+
+  /* WiFi 图标：4 格信号，0 格带斜线（断网） */
+  let wifiLv=3;
+  function paintWifi(){
+    const c=wifiLv===0?'#6c737d':'#7fe0b0';
+    document.getElementById('s-wifi').innerHTML=wifiSvg(wifiLv,c);
+    document.getElementById('i-wifi').innerHTML=wifiSvg(wifiLv,c,13);
+    document.getElementById('wifi-bars').innerHTML=wifiSvg(wifiLv,c);
+    const st=document.getElementById('wifi-state');
+    if(st){
+      const map={0:'未连接 · 请配网',1:'已连接 · -84 dBm',2:'已连接 · -74 dBm',3:'已连接 · -58 dBm',4:'已连接 · -48 dBm'};
+      st.textContent=map[wifiLv];
+      st.className=wifiLv===0?'':'ok';
+    }
+  }
+  document.getElementById('s-wifi').style.cursor='pointer';
+  document.getElementById('s-wifi').onclick=function(){       /* 原型：点图标循环看 4/3/2/1/断网 */
+    wifiLv=(wifiLv+4)%5; paintWifi();
+  };
+  paintWifi();
+
+  /* ---------- 端口 ---------- */
+  const order=[1,0,2,3,4,5];
+  function tabs(){document.querySelectorAll('.tab[data-p]').forEach(function(b){b.classList.toggle('on',+b.dataset.p===page)});
+    document.getElementById('z1').classList.toggle('on',scale===1);document.getElementById('z2').classList.toggle('on',scale===2);}
+
+  const ports=[
+    {id:1,spd:'5G',   on:true, i:1.21,v:5.02,st:'g'},
+    {id:2,spd:'480M', on:true, i:0.68,v:4.98,st:'g'},
+    {id:3,spd:'仅供电',on:true, i:0.15,v:5.01,st:'a'},
+    {id:4,spd:'—',    on:false,i:0,   v:5.01,st:'i'},
+    {id:5,spd:'5G',   on:true, i:2.24,v:4.91,st:'g'},
+    {id:6,spd:'5G',   on:true, i:0.74,v:4.99,st:'g'}
+  ];
+  const colorOf={g:'#3ECF8E',a:'#F2B33D',i:'#4A5058',r:'#F0553C'};
+  const tiles=document.getElementById('tiles');
+  function renderTiles(){
+    tiles.innerHTML=ports.map(function(p,i){
+      return '<div class="tile '+p.st+'" data-idx="'+i+'">'
+        +'<div class="no">'+p.id+'</div>'
+        +'<div class="st" style="background:'+colorOf[p.st]+'"></div>'
+        +'<div class="spd">'+p.spd+'</div>'
+        +'<div class="amp">'+(p.on?p.i.toFixed(2)+'<small>A</small>':'<span style="font-size:13px;color:#6c737d">'+(p.spd==='过流'||p.spd==='已关闭'?'断电':'空闲')+'</span>')+'</div>'
+        +'<div class="volt">'+p.v.toFixed(2)+' V</div></div>';
+    }).join('');
+    tiles.querySelectorAll('.tile').forEach(function(el){el.onclick=function(){selPort=+el.dataset.idx;buildChips();setPage(2)}});
+  }
+  renderTiles();
+
+  const dots=document.getElementById('dots');
+  dots.innerHTML=order.map(function(){return '<i></i>'}).join('');
+  function subOpen(){return !!document.querySelector('.sub.on')}
+  function paintDots(){
+    dots.style.display=subOpen()?'none':'flex';
+    Array.prototype.forEach.call(dots.children,function(d,i){d.classList.toggle('on',order[i]===page)});
+    dots.classList.toggle('hide',page===0);
+  }
+  function setPage(p){
+    closeSub();page=p;
+    document.querySelectorAll('.page').forEach(function(el){el.classList.toggle('on',+el.dataset.page===p)});
+    screen.classList.toggle('nostatus',p===0);
+    tabs();paintDots();
+  }
+  document.querySelectorAll('.tab[data-p]').forEach(function(b){b.onclick=function(){setPage(+b.dataset.p)}});
+  document.addEventListener('keydown',function(e){
+    if(subOpen()||page===0)return;
+    if(e.key==='ArrowRight')setPage(order[(order.indexOf(page)+1)%6]);
+    if(e.key==='ArrowLeft')setPage(order[(order.indexOf(page)+5)%6]);
+  });
+
+  function showSub(id){
+    document.querySelectorAll('.sub').forEach(function(s){s.classList.remove('on')});
+    document.getElementById('sub-'+id).classList.add('on');paintDots();
+  }
+  function closeSub(){document.querySelectorAll('.sub').forEach(function(s){s.classList.remove('on')});paintDots();}
+  document.querySelectorAll('[data-sub]').forEach(function(c){c.onclick=function(){showSub(c.dataset.sub)}});
+  document.querySelectorAll('[data-back]').forEach(function(b){b.onclick=closeSub});
+  document.getElementById('city-back').onclick=function(){showSub('weather')};
+
+  /* ---------- 固件更新：四种状态共用一张状态卡 ---------- */
+  var SVG_OK='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.4 3.4L13 5" stroke="#7fe0b0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SVG_DL='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v7M5 7.5L8 10.5 11 7.5" stroke="#7fe0b0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SVG_BG='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 4v5" stroke="#ffb4a6" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="12" r="1.1" fill="#ffb4a6"/></svg>';
+  function setUpd(k){
+    var card=document.getElementById('upd-card'), ico=document.getElementById('upd-ico'),
+        t=document.getElementById('upd-title'), d=document.getElementById('upd-desc'),
+        b=document.getElementById('upd-btn'), sub=document.getElementById('upd-sub'),
+        later=document.getElementById('upd-later'),
+        bar=document.getElementById('upd-bar'), meta=document.getElementById('upd-meta');
+    bar.style.display='none'; meta.style.display='none'; d.style.display='block';
+    ico.style.display='flex'; sub.textContent='';
+    card.style.background='#17191e'; card.style.borderColor='#262a31';
+    t.style.color='var(--t1)'; d.style.color='var(--t3)';
+    later.style.display='none';
+    b.className='btn'; b.style.color='';
+    b.style.border=''; b.style.background=''; b.style.padding='';
+    sub.style.color='';
+    if(k==='avail'){
+      card.style.background='#121e17'; card.style.borderColor='#24503c';
+      ico.style.background='#1b3a2c'; ico.innerHTML=SVG_DL;
+      t.textContent='发现新版本 v1.1.0'; t.style.color='#7fe0b0';
+      d.textContent='优化端口状态显示，优化待机功耗'; d.style.color='var(--t2)';
+      b.textContent='立即更新'; b.className='btn primary';
+      sub.textContent=''; later.style.display='';
+    }else if(k==='dl'){
+      ico.style.display='none';
+      t.textContent='正在下载 v1.1.0';
+      d.style.display='none'; bar.style.display='block'; meta.style.display='block';
+      b.textContent='42%'; b.className='btn'; b.style.color='#7fe0b0';
+      b.style.border='none'; b.style.background='transparent'; b.style.padding='0';
+      sub.textContent='请勿断电'; sub.style.color='#f0c572';
+    }else if(k==='fail'){
+      card.style.background='#1d1412'; card.style.borderColor='#4a2723';
+      ico.style.background='#3a1e19'; ico.innerHTML=SVG_BG;
+      t.textContent='检查失败'; t.style.color='#ffb4a6';
+      d.textContent='网络不可用，请检查 WiFi 后重试'; d.style.color='var(--t2)';
+      b.textContent='重试';
+    }else{
+      ico.style.background='#14251c'; ico.innerHTML=SVG_OK;
+      t.textContent='已是最新版本';
+      d.textContent='当前 v0.9.0 · 上次检查 2 分钟前';
+      b.textContent='重新检查';
+    }
+  }
+
+  /* 图片按钮：三态资源由 make_wake_img.py 内嵌在 <script id="wake-assets"> */
+  document.getElementById('img-big').src=WAKE_IMG.normal;
+
+  /* ---------- 长按环形进度（核心交互） ---------- */
+  function holdRing(el,ringEl,ms,onDone){
+    const imgEl=el.querySelector('.wakeimg');
+    const R=ringEl.r.baseVal.value, C=2*Math.PI*R, full=C.toFixed(1);
+    ringEl.setAttribute('stroke-dasharray',full);
+    ringEl.setAttribute('stroke-dashoffset',full);
+    let raf=null, fired=false, t0=0;
+
+    function pulse(){          /* 短按：环闪一下 18%，暗示"要按住" */
+      let s=performance.now();
+      (function step(now){
+        const p=Math.min(1,(now-s)/260), k=p<0.5?p*2:(1-p)*2;
+        ringEl.setAttribute('stroke-dashoffset',(C*(1-0.18*k)).toFixed(1));
+        if(p<1) requestAnimationFrame(step);
+        else ringEl.setAttribute('stroke-dashoffset',full);
+      })(s);
+    }
+    function stop(){
+      if(raf){cancelAnimationFrame(raf);raf=null;}
+      el.classList.remove('pressing');
+      if(!fired){
+        const held=performance.now()-t0;
+        ringEl.setAttribute('stroke-dashoffset',full);
+        if(imgEl) imgEl.src=WAKE_IMG.normal;
+        if(held>0 && held<ms*0.45) pulse();
+      }
+      t0=0;
+    }
+    el.addEventListener('pointerdown',function(ev){
+      ev.preventDefault();
+      try{el.setPointerCapture(ev.pointerId)}catch(e){}
+      el.classList.add('pressing');
+      if(imgEl) imgEl.src=WAKE_IMG.press;
+      fired=false; t0=performance.now();
+      (function step(now){
+        const p=Math.min(1,(now-t0)/ms);
+        ringEl.setAttribute('stroke-dashoffset',(C*(1-p)).toFixed(1));
+        if(p>=1){
+          fired=true; el.classList.remove('pressing');
+          if(imgEl) imgEl.src=WAKE_IMG.on;
+          onDone();
+          setTimeout(function(){ringEl.setAttribute('stroke-dashoffset',full)},700);
+          return;
+        }
+        raf=requestAnimationFrame(step);
+      })(t0);
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(e){el.addEventListener(e,stop)});
+  }
+
+  /* V0.13：待机页已去掉开机按钮，长按只保留 P4 远程开机页 */
+
+  const bigRing=document.getElementById('ring-big');
+  holdRing(document.getElementById('wake-big'),bigRing,900,function(){
+    const st=document.getElementById('wol-st');
+    st.innerHTML='<span class="dot" style="background:#7fe0b0"></span><span>已发送魔术包 · 等待响应</span>';
+    setTimeout(function(){
+      st.innerHTML='<span class="dot" style="background:#3ECF8E"></span><span>已开机 · 心跳正常</span>';
+    },2200);
+  });
+
+  /* ---------- 拖拽 / 缩放 ---------- */
+  let x0=null;
+  screen.addEventListener('pointerdown',function(e){x0=e.clientX;dots.classList.remove('hide')});
+  screen.addEventListener('pointerup',function(e){
+    if(x0===null)return;const dx=e.clientX-x0;x0=null;
+    if(Math.abs(dx)<40||subOpen()||page===0)return;
+    const i=order.indexOf(page);setPage(order[(i+(dx<0?1:5))%6]);
+  });
+
+  window.setLang=function(l){lang=l;document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=(l==='zh')?el.dataset.zh:el.dataset.en});};
+
+  /* ---------- 波形 ---------- */
+  const cv=document.getElementById('wave'),ctx=cv.getContext('2d');
+  const HIST=160,hist=[[],[],[],[],[],[]];
+  ports.forEach(function(p,i){for(var k=0;k<HIST;k++)hist[i].push(p.on?p.i*(0.9+Math.random()*0.2):0)});
+  function drawWave(){
+    const w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle='#1b1f26';ctx.lineWidth=1;
+    for(var x=0;x<w;x+=30){ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,h);ctx.stroke()}
+    for(var y=0;y<h;y+=20){ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(w,y+.5);ctx.stroke()}
+    const d=hist[selPort],max=Math.max(0.5,Math.max.apply(null,d))*1.25;
+    ctx.beginPath();
+    d.forEach(function(v,i){const x=i/(HIST-1)*(w-2)+1,y=h-8-(v/max)*(h-18);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    ctx.strokeStyle=colorOf[ports[selPort].st==='i'?'i':'g'];ctx.lineWidth=1.6;ctx.stroke();
+    ctx.lineTo(w-1,h);ctx.lineTo(1,h);ctx.closePath();ctx.fillStyle='rgba(62,207,142,.08)';ctx.fill();
+    ctx.beginPath();const vb=ports[selPort].v;
+    d.forEach(function(_,i){const vv=vb+Math.sin(i/9)*0.006,x=i/(HIST-1)*(w-2)+1,y=12+(5.1-vv)*60;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    ctx.strokeStyle='rgba(76,141,255,.5)';ctx.lineWidth=1;ctx.stroke();
+  }
+  const chips=document.getElementById('chips');
+  function buildChips(){
+    chips.innerHTML=ports.map(function(p,i){return '<div class="chip '+(i===selPort?'on':'')+'" data-i="'+i+'">'+p.id+'</div>'}).join('');
+    chips.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){selPort=+c.dataset.i;buildChips();drawWave()}});
+  }
+  buildChips();
+
+  /* ---------- 亮度：8 段滑块 ---------- */
+  const SEG=8, bar=document.getElementById('lv');
+  for(let i=0;i<SEG;i++){bar.appendChild(document.createElement('i'))}
+  let level=5, dragging=false;
+  function paintLv(){
+    Array.prototype.forEach.call(bar.children,function(el,i){el.classList.toggle('on',i<level)});
+    const pct=Math.round(level/SEG*100);
+    document.getElementById('lv-val').textContent=pct+'%';
+    document.getElementById('cell-br').textContent=pct+'%';
+  }
+  function setFromX(x){
+    const r=bar.getBoundingClientRect();
+    const p=Math.min(1,Math.max(0,(x-r.left)/r.width));
+    level=Math.max(1,Math.ceil(p*SEG));
+    paintLv();
+  }
+  bar.addEventListener('pointerdown',function(e){e.preventDefault();try{bar.setPointerCapture(e.pointerId)}catch(err){};dragging=true;setFromX(e.clientX)});
+  bar.addEventListener('pointermove',function(e){if(dragging)setFromX(e.clientX)});
+  ['pointerup','pointercancel'].forEach(function(ev){bar.addEventListener(ev,function(){dragging=false})});
+  paintLv();
+
+  /* ---------- 天气 ---------- */
+  let autoIP=false,curCity='北京';
+  const autoBtn=document.getElementById('wx-auto'),autoS=document.getElementById('wx-auto-s');
+  const COORD={'北京':'39.90, 116.41','上海':'31.23, 121.47','广州':'23.13, 113.26','深圳':'22.54, 114.06',
+    '杭州':'30.27, 120.16','成都':'30.57, 104.07','武汉':'30.59, 114.30','西安':'34.34, 108.94',
+    '南京':'32.06, 118.80','苏州':'31.30, 120.62','青岛':'36.07, 120.38','厦门':'24.48, 118.09'};
+  autoBtn.onclick=function(){
+    autoIP=!autoIP;
+    autoBtn.classList.toggle('sel',autoIP);
+    document.getElementById('wx-pick').classList.toggle('off',autoIP);
+    autoS.textContent=autoIP?'正在定位…':'关闭';
+    if(autoIP){
+      setTimeout(function(){
+        curCity='上海';autoS.textContent='定位：上海';
+        document.getElementById('wx-cur').textContent=curCity;
+        document.getElementById('wx-coord').textContent=COORD[curCity];
+        refreshIdle();
+      },1200);
+    }
+  };
+  /* 手动选城市任何时候都允许：一旦选了就把自动定位关掉（符合直觉） */
+  document.getElementById('wx-pick').onclick=function(){showSub('city')};
+
+  const CITIES={'北京':['北京'],'上海':['上海'],'广东':['广州','深圳','东莞','珠海','佛山','惠州'],
+    '浙江':['杭州','宁波','温州','绍兴','嘉兴'],'江苏':['南京','苏州','无锡','常州','南通'],
+    '四川':['成都','绵阳','德阳','宜宾'],'湖北':['武汉','宜昌','襄阳'],'陕西':['西安','咸阳'],
+    '山东':['济南','青岛','烟台','潍坊'],'福建':['福州','厦门','泉州'],'辽宁':['沈阳','大连']};
+  const prov=document.getElementById('prov'),cty=document.getElementById('cty');
+  prov.innerHTML=Object.keys(CITIES).map(function(k,i){return '<div class="it '+(i===0?'on':'')+'" data-p="'+k+'">'+k+'</div>'}).join('');
+  function fillCity(p){
+    cty.innerHTML=CITIES[p].map(function(c){return '<div class="it '+(c===curCity?'on':'')+'" data-c="'+c+'">'+c+'</div>'}).join('');
+    cty.querySelectorAll('[data-c]').forEach(function(el){
+      el.onclick=function(){
+        curCity=el.dataset.c;
+        autoIP=false;autoBtn.classList.remove('sel');autoS.textContent='关闭';
+        document.getElementById('wx-pick').classList.remove('off');
+        document.getElementById('wx-cur').textContent=curCity;
+        document.getElementById('wx-coord').textContent=COORD[curCity]||'—';
+        document.getElementById('city-picked').textContent=curCity;
+        refreshIdle();showSub('weather');
+      };
+    });
+  }
+  prov.querySelectorAll('[data-p]').forEach(function(el){
+    el.onclick=function(){prov.querySelectorAll('[data-p]').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on');fillCity(el.dataset.p)};
+  });
+  fillCity('北京');
+  function refreshIdle(){
+    document.getElementById('i-city').textContent=curCity+' · 62%';
+    document.getElementById('cell-wx').textContent=curCity+(autoIP?' · 自动':' · 手动');
+  }
+
+  /* ---------- 数据循环 ---------- */
+  let charge=2.84;
+  function tick(){
+    const t=new Date(),hh=String(t.getHours()).padStart(2,'0'),mm=String(t.getMinutes()).padStart(2,'0');
+    document.getElementById('s-time').textContent=hh+':'+mm;
+    document.getElementById('i-time').textContent=hh+':'+mm;
+    let pwr=0;
+    ports.forEach(function(p,i){if(!p.on)return;p.i=Math.max(0,p.i+(Math.random()-0.5)*0.03);
+      hist[i].push(p.i);hist[i].shift();pwr+=p.v*p.i;});
+    document.getElementById('s-pwr').textContent=(pwr+3.6).toFixed(1)+'W';
+    tiles.querySelectorAll('.tile').forEach(function(el,i){
+      const p=ports[i];
+      el.querySelector('.amp').innerHTML=p.on?p.i.toFixed(2)+'<small>A</small>'
+        :'<span style="font-size:13px;color:#6c737d">'+(p.spd==='过流'||p.spd==='已关闭'?'断电':'空闲')+'</span>';
+    });
+    const n=ports[selPort];
+    document.getElementById('w-now').textContent=n.i.toFixed(2)+' A';
+    document.getElementById('w-volt').textContent=n.v.toFixed(2)+' V';
+    charge+=n.i*0.12/3600;
+    document.getElementById('w-e').textContent=charge.toFixed(2)+' Ah';
+    const cpu=18+Math.random()*14,gpu=35+Math.random()*12,ram=34+Math.random()*3,net=10+Math.random()*5;
+    document.getElementById('g-cpu').innerHTML=Math.round(cpu)+'<small>%</small>';document.getElementById('b-cpu').style.width=cpu+'%';
+    document.getElementById('g-gpu').innerHTML=Math.round(gpu)+'<small>%</small>';document.getElementById('b-gpu').style.width=gpu+'%';
+    document.getElementById('g-ram').innerHTML=Math.round(ram)+'<small>%</small>';document.getElementById('b-ram').style.width=ram+'%';
+    document.getElementById('g-net').innerHTML=net.toFixed(1)+'<small>MB/s</small>';document.getElementById('b-net').style.width=Math.min(100,net*2)+'%';
+    if(page===2)drawWave();
+  }
+  setInterval(tick,120);
+
+  /* ---------- 长按重置 ---------- */
+  function longPress(el,ms,fn){
+    let t=null;
+    el.addEventListener('pointerdown',function(){t=setTimeout(fn,ms)});
+    ['pointerup','pointerleave','pointercancel'].forEach(function(ev){
+      el.addEventListener(ev,function(){if(t){clearTimeout(t);t=null}})});
+  }
+  const wr=document.getElementById('w-reset');
+  longPress(wr,800,function(){charge=0;wr.textContent='已重置';setTimeout(function(){wr.textContent='长按重置电量'},1200)});
+  const ra=document.getElementById('reset-all');
+  longPress(ra,900,function(){charge=0;ra.textContent='全部已清零';setTimeout(function(){ra.textContent='长按重置全部电量'},1400)});
+
+  /* ---------- WiFi 配网：选 SSID（设备屏） + 输密码（手机网页） ---------- */
+  const WF_APS=[
+    {s:'Home-5G',     r:-42, lock:1},
+    {s:'Office-2.4G', r:-61, lock:1},
+    {s:'CMCC-Guest',  r:-73, lock:0}
+  ];
+  let wfSel=0;
+  const wfViews=document.querySelectorAll('#sub-wifi .wf-view');
+  /* V0.13：视图切换时同步子页头部，与 LVGL 三个独立页面的 chrome() 标题一致 */
+  const WF_HEAD={
+    status:['WiFi','已连接'], scan:['选择网络','3 个可用'],
+    /* 3F2A 只是原型示例（模拟 MAC 末两字节），真机由 netwifi_get_ap_ssid() 派生 */
+    prov:['手机配网','USBHub-3F2A'], phone:['手机配网页','非设备屏'],
+    result:['连接结果','已连接']
+  };
+  function wfView(v){
+    wfViews.forEach(function(e){e.classList.toggle('on',e.dataset.v===v)});
+    const h=WF_HEAD[v]||WF_HEAD.status;
+    document.querySelector('#sub-wifi .sub-t').textContent=h[0];
+    document.getElementById('wifi-conn-state').textContent=h[1];
+  }
+  function wfRenderList(){
+    document.getElementById('wf-list').innerHTML=WF_APS.map(function(a,i){
+      const lv=a.r>-55?4:a.r>-68?3:a.r>-78?2:1;
+      let sig='';for(let k=1;k<=4;k++)sig+='<i class="'+(k<=lv?'on':'')+'"></i>';
+      return '<div class="wf-row'+(i===wfSel?' sel':'')+'" data-i="'+i+'">'
+        +'<b>'+a.s+'</b><span class="lock">'+(a.lock?'WPA2':'开放')+'</span>'
+        +'<span class="wf-sig">'+sig+'</span>'
+        +'<span style="color:var(--t3);font-size:11px">'+a.r+' dBm</span></div>';
+    }).join('');
+    document.querySelectorAll('#wf-list .wf-row').forEach(function(el){
+      el.onclick=function(){wfSel=+el.dataset.i;wfRenderList()};
+    });
+    document.getElementById('wf-ssid').innerHTML=WF_APS.map(function(a,i){
+      return '<option value="'+i+'"'+(i===wfSel?' selected':'')+'>'+a.s+'</option>';
+    }).join('');
+  }
+  function wfResult(ok,msg){
+    wfView('result');
+    const t=document.getElementById('wf-res-t');
+    t.textContent=ok?'连接成功':'连接失败';
+    t.style.color=ok?'#7fe0b0':'#ffb4a6';
+    document.getElementById('wf-res-d').textContent=
+      msg||(WF_APS[wfSel].s+' · 已获取 IP，凭据写入 NVS');
+    if(ok){
+      document.getElementById('wifi-ssid').textContent=WF_APS[wfSel].s;
+      document.getElementById('cell-wifi').textContent=WF_APS[wfSel].s;
+      const st=document.getElementById('wifi-state');
+      st.className='ok';st.textContent='已连接 · '+WF_APS[wfSel].r+' dBm';
+      document.getElementById('wifi-conn-state').textContent='已连接';
+      document.getElementById('wf-prov-st').textContent='已收到配置，正在连接…';
+    }
+  }
+  /* V0.20：SSID 选择与密码输入统一到手机配网页，设备屏不再提供扫描 */
+  document.getElementById('w-btn-prov').onclick=function(){wfView('prov')};
+  document.getElementById('w-btn-forget').onclick=function(){wfForget&&wfForget()};
+  document.getElementById('w-scan-back').onclick=function(){wfView('status')};
+  document.getElementById('w-scan-next').onclick=function(){wfRenderList();wfView('phone')};
+  /* V0.13：配网引导页不设底部按钮，返回走头部 ←；
+     手机端配网页由 #wifiv=phone 深链直达（它是模拟视图，不属于设备屏） */
+  document.getElementById('w-phone-back').onclick=function(){wfView('prov')};
+  document.getElementById('w-res-back').onclick=function(){wfView('status')};
+  document.getElementById('wf-show').onchange=function(){
+    document.getElementById('wf-pass').type=this.checked?'text':'password';
+  };
+  document.getElementById('wf-submit').onclick=function(){
+    const pass=document.getElementById('wf-pass').value;
+    if(pass.length<8){wfResult(false,'密码至少 8 位');return;}
+    wfView('result');
+    document.getElementById('wf-res-t').textContent='正在连接…';
+    document.getElementById('wf-res-t').style.color='#ECEEF1';
+    document.getElementById('wf-res-d').textContent='正在向 '+WF_APS[wfSel].s+' 发起关联（netwifi_apply_config）';
+    setTimeout(function(){wfResult(true,'')},1600);
+  };
+  /* 规格 §4.2：不放二维码（170px 高放不下可扫码的码），改为直接显示地址卡。
+   * 旧的伪二维码生成代码已删除 —— 残留它会因为 #wf-qr 不存在而抛 TypeError，
+   * 中断后面所有 JS（包括深链与配网交互）。 */
+  wfRenderList();
+
+  /* ---------- 异常提示（V1.7：只读告警，无恢复/忽略动作） ---------- */
+  let faults=[];
+  const WARN='<svg width="14" height="14" viewBox="0 0 12 12" style="flex:0 0 auto;margin-top:2px">'
+    +'<path d="M6 1.4 11 10.2H1L6 1.4z" fill="none" stroke="#ffb4a6" stroke-width="1.2" stroke-linejoin="round"/>'
+    +'<path d="M6 4.6v2.6" stroke="#ffb4a6" stroke-width="1.2" stroke-linecap="round"/>'
+    +'<circle cx="6" cy="8.9" r=".65" fill="#ffb4a6"/></svg>';
+  function renderFaults(){
+    const list=document.getElementById('fault-list');
+    list.innerHTML=faults.length
+      ? faults.map(function(f){return '<div class="fi">'+WARN+'<div><div class="fi-t">'+f.t+'</div><div class="fi-d">'+f.d+'</div></div></div>'}).join('')
+      : '<div class="fi-none">当前无异常</div>';
+    const alert=document.getElementById('s-alert');
+    alert.classList.toggle('hide',faults.length===0);
+    alert.querySelector('b').textContent=faults.length+' 项提示';
+    document.getElementById('fault-count').textContent=faults.length?faults.length+' 项提示':'无';
+  }
+  /* 演示用：模拟一次「疑似限流」只读推断。端口不会断电——CH217A 自己恒流限流 */
+  function triggerFault(){
+    const p=ports[4];
+    p.st='a'; p.spd='5G'; p.on=true; p.i=1.48; p.v=4.62;
+    renderTiles();
+    faults=[{t:'5# 口疑似限流',d:'峰值 1.48 A · 上限 1.50 A · 电压 4.62 V'}];
+    renderFaults(); showSub('fault');
+  }
+  document.getElementById('s-alert').onclick=function(){showSub('fault')};
+  document.getElementById('sim-fault').onclick=triggerFault;
+
+  /* 隐藏手势：连点「型号」5 次（间隔 <1.5s）露出演示按钮 */
+  (function(){
+    let hits=0,t0=0;
+    document.getElementById('about-model').onclick=function(){
+      const now=Date.now();
+      if(now-t0>1500) hits=0;
+      t0=now;
+      if(++hits>=5){hits=0;document.getElementById('sim-fault-wrap').style.display='';}
+    };
+  })();
+
+  /* 自动息屏 4 档：点哪档哪档高亮 */
+  document.querySelectorAll('#sub-disp [data-off]').forEach(function(el){
+    el.onclick=function(){
+      document.querySelectorAll('#sub-disp [data-off]').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on');
+    };
+  });
+
+  setPage(1);drawWave();refreshIdle();renderFaults();
+
+  /* 演示深链：ui-prototype.html#fault / #faultport / #idle-off / #disp / 任意加 shot 进截图模式 */
+  (function(){
+    const h=(location.hash||'').slice(1);
+    if(!h) return;
+    if(h.indexOf('shot')>=0) document.body.classList.add('shotmode');
+    if(h.indexOf('big')>=0){ scale=3; applyScale(); }
+    if(h.indexOf('s1')>=0){ scale=1; applyScale(); }
+    if(h.indexOf('wifioff')>=0){ wifiLv=0; paintWifi(); }
+    if(h.indexOf('disp')>=0){ showSub('disp'); }
+    if(h.indexOf('faultport')>=0){ triggerFault(); setPage(1); }
+    else if(h.indexOf('fault')>=0){ triggerFault(); }
+    if(h.indexOf('idle')>=0){ setPage(0); }
+    /* 通用深链：#p2/#p3/#p4/#p5 直达主页面，#sub=wifi 直达子页 */
+    const mp=h.match(/(?:^|,)p([0-5])(?:$|,)/);
+    if(mp){ setPage(+mp[1]); }
+    const ms=h.match(/sub=([a-z]+)/);
+    if(ms){ setPage(5); showSub(ms[1]); }
+    /* OTA 状态深链：#update=latest / avail / dl / fail */
+    const mu=h.match(/update=([a-z]+)/);
+    if(mu){ setPage(5); showSub('update'); setUpd(mu[1]); }
+    /* WiFi 配网状态深链：#wifiv=status|scan|prov|phone|result */
+    const mw=h.match(/wifiv=([a-z]+)/);
+    if(mw){ setPage(5); showSub('wifi'); wfRenderList(); wfView(mw[1]); }
+  })();
+})();
+</script>
+</body>
+</html>

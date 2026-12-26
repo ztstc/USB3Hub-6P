@@ -1,0 +1,8 @@
+dependencies:
+  idf: ">=5.3"
+  # 显示 + 触摸驱动（AXS15231E 与 B 共用同一驱动，触摸驱动在里面）
+  # 打开 CONFIG_BSP_ENABLE_DISPLAY 或 CONFIG_BSP_ENABLE_TOUCH 之前，
+  # 先取消下面两行注释并联网拉取组件（idf.py reconfigure 会自动下载）
+  espressif/esp_lcd_axs15231b:
+    version: "2.1.*"
+    public: true

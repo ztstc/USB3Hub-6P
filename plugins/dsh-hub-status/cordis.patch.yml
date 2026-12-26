@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-hub-status
+      name: dsh-hub-status
+      config:
+        port: 19821
+        intervalMs: 1000

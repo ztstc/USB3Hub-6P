@@ -1,0 +1,44 @@
+menu "Time sync"
+
+    config TIMESYNC_NTP_SERVER
+        string "NTP server 1 (primary)"
+        default "ntp.aliyun.com"
+        help
+            主校时服务器。国内 ntp.aliyun.com 最稳。
+
+    config TIMESYNC_NTP_SERVER2
+        string "NTP server 2 (fallback)"
+        default "ntp.tencent.com"
+        help
+            回退服务器。主服务器超时或被拒（Kiss-of-Death）后，lwIP 会自动
+            依次换到下一个服务器重试 —— 这是 lwIP SNTP 原生行为
+            （sntp_try_next_server），不需要我们自己轮询。
+            留空表示不启用这一档。
+
+    config TIMESYNC_NTP_SERVER3
+        string "NTP server 3 (fallback)"
+        default "cn.pool.ntp.org"
+        help
+            第二回退。留空表示不启用。
+
+    config TIMESYNC_NTP_SERVER4
+        string "NTP server 4 (fallback)"
+        default "time.apple.com"
+        help
+            第三回退。留空表示不启用。
+
+            最多 4 个，由 CONFIG_LWIP_SNTP_MAX_SERVERS=4 支撑。
+            改这个上限时必须同时改 sdkconfig 里那一项，否则
+            esp_sntp_config_t.servers[] 数组长度不够、编译期报
+            "excess elements in array initializer"。
+
+    config TIMESYNC_RESYNC_HOURS
+        int "Re-sync interval (hours)"
+        default 6
+        range 1 168
+        help
+            SNTP 重新同步的周期。首次联网后立即同步一次，之后按本周期重复。
+            设小一点对功耗/网络几乎无影响（一次 SNTP 只有几个报文），
+            主要作用是修正长时间运行后的累积误差、以及路由器重启后的恢复。
+
+endmenu

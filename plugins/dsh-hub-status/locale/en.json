@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "HUB work status",
+    "description": "Broadcasts whether DeepSeek Harness is working or idle over the local network so the USB Hub firmware can show DSH status on its two DeepSeek balance pages. The default UDP port is 19821 with a one-second heartbeat; only work state and agent counts are sent, never session titles, prompts, or tool content. The HUB and this computer must share a LAN; allow UDP 19821 on private networks if your firewall asks."
+  }
+}

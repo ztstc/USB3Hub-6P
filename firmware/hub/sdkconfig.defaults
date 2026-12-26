@@ -1,0 +1,106 @@
+CONFIG_IDF_TARGET="esp32s3"
+
+# Flash / PSRAM（N16R8）
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+# 注意：sdkconfig 里会出现 CONFIG_ESPTOOLPY_FLASHMODE="dio"，这不是配错。
+# IDF 刻意的设计 —— esptool 必须用 DIO 烧 bootloader（ROM 只认 DIO），
+# 芯片启动后 bootloader 自己把 Flash 切到 QIO。所以 QIO 实际是生效的，
+# 不要把这个字符串强行改成 "qio"（reconfigure 会改回去，且那样反而烧不进去）。
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+
+# 系统
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=3072
+
+# 日志
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# 本板 BSP 开关
+# 目标板：0 / 未设置 = 自绘 HUB 主板；1 = OSPTEK 3.02" 170x560 demo 板
+# 两块板引脚完全不同，切换靠这一项（见 components/bsp/include/bsp_pins.h）
+CONFIG_BSP_BOARD_OSPTEK=n
+CONFIG_BSP_ENABLE_DISPLAY=y
+
+# USB CDC 作为上位机数据通道（hostlink）
+# 必须关闭该口的次 console，否则 ESP_LOG 字节会混进 NDJSON 流导致解析错位。
+# 要看日志请接 UART0（GPIO43/44），或临时把下面改回 USB_SERIAL_JTAG。
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+# 调试期抓屏用：115200 传一帧 380KB 要 33 秒，921600 只要 4 秒。
+# ⚠ IDF 6.0 里 UART 波特率只有在 CONSOLE_UART_CUSTOM 下才可改，
+#   沿用 ESP_CONSOLE_UART_DEFAULT 会**静默忽略**下面的 921600（退回 115200）。
+# CH343 支持 921600；若现场串口质量差，可回退 460800（tools 里同步改）。
+# CONFIG_ESP_CONSOLE_UART_DEFAULT is not set
+CONFIG_ESP_CONSOLE_UART_CUSTOM=y
+CONFIG_ESP_CONSOLE_UART_CUSTOM_NUM_0=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=921600
+
+# 分区表：双 OTA（见 partitions.csv）
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# OTA：新固件启动后必须显式确认，否则自动回滚
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_APP_ANTI_ROLLBACK=n
+
+# HTTPS：用 IDF 的证书包，不校验主机名会失败，所以保持默认严格模式
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+# CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP is not set
+
+# 版本号来自顶层 CMakeLists 的 PROJECT_VER
+CONFIG_APP_PROJECT_VER_FROM_CONFIG=n
+
+# LVGL 内存：对象树走 PSRAM（自定义分配器，见 components/ui/src/ui_lv_mem.c）
+# 帧缓冲仍强制内部 RAM + DMA，不受此处影响。
+CONFIG_LV_USE_CUSTOM_MALLOC=y
+
+# LVGL 默认刷新周期 33ms ≈ 30fps 上限。屏幕整帧 QSPI 刷屏约 10.7ms，
+# 把周期压到 16ms（≈60fps 上限）能让翻页/淡入动画多一倍帧；
+# 不动屏幕驱动，只改 LVGL 的刷新调度。CPU 满载时 LVGL 会自动不让步。
+CONFIG_LV_DEF_REFR_PERIOD=16
+
+# 界面有 6/8/9px 圆角和多个圆形 status dot；4 个 cache 槽会频繁重建
+# 圆 mask，提到 8 个（开销是几 KB RAM），减少圆角重绘时的 mask 计算。
+CONFIG_LV_DRAW_SW_CIRCLE_CACHE_SIZE=8
+
+# LVGL 性能角标（FPS + CPU% + render/flush 耗时）
+# SYSMON 是 perf monitor 的前置；位置显式指定为右上角。
+CONFIG_LV_USE_SYSMON=y
+# CONFIG_LV_USE_PERF_MONITOR is not set
+# 页面滑动快照：把 6 页各缓存成 RGB565 图片，滑动时移动图片而不是重绘对象树
+CONFIG_LV_USE_SNAPSHOT=y
+CONFIG_LV_PERF_MONITOR_ALIGN_TOP_LEFT=y
+# 屏上角标模式：右上角显示 FPS / CPU% / render|flush 耗时。
+# 注意 LVGL 的 FPS 统计的是刷新循环次数，静止页面也会显示 50~60；
+# 真实重绘帧率看串口的 "flush 累计 ... 过去 1 秒新增" 日志。
+# 只测日志不显示角标时，把 LOG_MODE 打开即可。
+# CONFIG_LV_USE_PERF_MONITOR_LOG_MODE is not set
+# perf log 走 printf；否则 LVGL 没有注册 print callback，日志会被丢掉。
+CONFIG_LV_LOG_PRINTF=y
+
+# FreeRTOS 运行时间统计：用于算真实 CPU 占用率（右下角 perf 角标）
+# 代价：每次任务切换多一笔记账（几微秒级），可接受。
+# 时钟源默认 ESP_TIMER（1MHz，约 4290 秒溢出，够用）。
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_STATS_USING_ESP_TIMER=y
+
+# ── 性能（LVGL 渲染 / 交互响应）──────────────────────────────
+# 优化等级：默认的 -Og 让 LVGL 的软件渲染慢很多（帧时间几乎翻倍）。
+# -O2 是这类"纯 CPU 软件绘制"场景的合理选择；不用 -Os，
+# 因为体积优先会牺牲循环展开与内联，恰恰是绘制热点的关键。
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# CPU 频率：S3 最高 240MHz。160MHz 下 LVGL 单帧渲染明显偏慢，
+# 而本机不做功耗敏感的电池应用（独立 5V 供电），240MHz 无代价。
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# 关掉 PSRAM 启动内存自检：
+# 默认会在启动时对整片 PSRAM 做读写测试，8MB 走一遍要几百毫秒，
+# 明显拖慢开机。硬件定型后这项收益为零，只在首次点亮时需要。
+CONFIG_SPIRAM_MEMTEST=n

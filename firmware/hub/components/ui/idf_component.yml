@@ -1,0 +1,6 @@
+dependencies:
+  idf: ">=5.3"
+  # LVGL 9.2.x：与 sim/ 使用同一大版本，页面代码才能两处复用
+  lvgl/lvgl:
+    version: "~9.2.2"
+    public: true

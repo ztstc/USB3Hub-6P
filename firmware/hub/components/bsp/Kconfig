@@ -1,0 +1,153 @@
+# BSP 组件配置
+# V1.6：采样主选 INA3221 x2，只测 6 个用户口；不再使用 TCA9548A / INA226。
+
+menu "BSP config"
+
+    config BSP_BOARD_OSPTEK
+        bool "Target board: OSPTEK 3.02\" 170x560 demo board"
+        default n
+        help
+            关闭（默认）= 自绘 HUB 主板：LCD 走 GPIO12/11/13/14/10、CS9、RST8、
+            TE7、背光 LEDC PWM@GPIO6；触摸与 INA3221 共用 I2C0（GPIO17/18）。
+
+            打开 = 采购的 OSPTEK 3.02" 170x560 demo 板（AXS15231E）：
+            LCD 走 GPIO15/13/12/11/10、CS47、RST16、TE9、背光 GPIO 直推@GPIO38；
+            触摸走独立 I2C（GPIO40/41）。
+            该板**没有** INA3221 / CH637，相关功能会因探不到器件而降级，
+            UI 对应位置显示 "--"。仅用于验证 GUI。
+
+            引脚来源：display-tft-3.02inch-170x560-main/examples/
+                     esp32s3-3.02-tft-170x560-spi-axs15231e-bringup
+
+    config BSP_LCD_COLOR_TEST
+        bool "Run LCD color self-test at boot (debug only)"
+        default n
+        help
+            开机时跑一次纯色/条纹/渐变自检，约 9 秒，用于定位偏色、
+            滚动、寻址错位等问题。**正式固件必须关闭**：
+            它会覆盖整个屏幕，自检结束后才启动 UI。
+
+            判读方法（自检结束会打日志）：
+              红色显示成蓝色 → R/B 通道反了
+              色块位置错/斜纹 → 窗口寻址错
+              纯色正常但条纹错乱 → 行步长错
+              渐变有台阶 → 位深不匹配
+
+    config BSP_ENABLE_DISPLAY
+        bool "Enable AXS15231E display (needs esp_lcd_axs15231b)"
+        default n
+        help
+            打开后需要先在 idf_component.yml 中启用 espressif/esp_lcd_axs15231b 依赖。
+
+    config BSP_ENABLE_TOUCH
+        bool "Enable AXS15231E touch (I2C0, shares bus with INA3221)"
+        default n
+        help
+            AXS15231E 内置触摸挂在 I2C0 上（SDA/SCL = GPIO17/18），与两颗
+            INA3221 共用总线，从地址 0x3B 不与 0x40/0x41 冲突。这是 H-13
+            定案的方案 B：ESP32-S3 只有 2 个 I2C 控制器，I2C1 必须留给
+            CH637W 的 SMBus。
+
+            打开后同样需要 espressif/esp_lcd_axs15231b 组件（它带
+            esp_lcd_touch 依赖）。未拉组件时会直接在编译期报错并提示
+            去取消 idf_component.yml 里的注释。
+
+    menu "INA3221 monitor (6 channels)"
+        # 可见于：Component config -> BSP config -> INA3221 monitor
+
+        config BSP_MON_SHUNT_MOHM
+            int "Shunt resistor value (mOhm)"
+            default 20
+            range 1 1000
+            help
+                Board shunt resistor in milliohms. With 20 mOhm the
+                INA3221 resolves 2 mA per ADC LSB and spans +/-8.192 A.
+                Must match the BOM resistor actually populated.
+
+        config BSP_MON_AVG
+            int "ADC averaging code (0..7)"
+            default 1
+            range 0 7
+            help
+                Configuration register bits 11..9. Encoding:
+                0=1, 1=4, 2=16, 3=64, 4=128, 5=256, 6=512, 7=1024.
+                Raise this if EVT shows a noisy shunt floor on long traces.
+
+        config BSP_MON_VSHCT
+            int "Shunt conversion time code (0..7)"
+            default 3
+            range 0 7
+            help
+                Configuration register bits 5..3. 0=140us, 1=204us,
+                2=332us, 3=588us, 4=1.1ms, 5=2.116ms, 6=4.156ms,
+                7=8.244ms.
+
+        config BSP_MON_VBUSCT
+            int "Bus conversion time code (0..7)"
+            default 3
+            range 0 7
+            help
+                Configuration register bits 8..6, same encoding as VSHCT.
+                Default 3 (588us) with AVG=4 gives about 14 ms for a full
+                3-channel shunt+bus sweep.
+
+        config BSP_MON_ZERO_CAL
+            bool "Calibrate no-load shunt offset at boot"
+            default y
+            help
+                bsp_monitor_init() runs before the ports are powered up, so
+                the bus is genuinely unloaded. Averages N shunt readings per
+                channel and subtracts the offset at runtime. Compensates the
+                INA3221 +/-80uV input offset (about +/-8mA at 10 mOhm).
+
+        config BSP_MON_ZERO_CAL_SAMPLES
+            int "Zero-cal averaging samples"
+            depends on BSP_MON_ZERO_CAL
+            default 8
+            range 1 64
+
+        config BSP_MON_ALERT_LIMITS
+            bool "Program Critical/Warning current limits"
+            default n
+            help
+                Writes 0x07..0x0C from the current thresholds below and
+                enables the Critical/Warning latches in Mask/Enable (0x0F).
+                V1.7: the INA3221 CRITICAL/WARNING/PV/TC pins are open-drain
+                and are NOT wired to the MCU on this board. Port protection is
+                entirely handled by CH217A (autonomous current limiting,
+                thermal shutdown, auto-recovery); CH637W PWREN# drives EN#
+                and FLAG# is wire-ORed into OVCUR1#/2# for the host.
+                Enabling this only latches comparator results into 0x0F for
+                optional software polling. Never treat these flags as a
+                protection path: reading 0x0F clears the flags ("read to clear").
+
+        config BSP_MON_CRITICAL_MA
+            int "Critical current limit (mA)"
+            depends on BSP_MON_ALERT_LIMITS
+            default 1500
+            range 1 16000
+            help
+                Matched to the CH217A 1.5 A per-port current limit.
+
+        config BSP_MON_WARNING_MA
+            int "Warning current limit (mA)"
+            depends on BSP_MON_ALERT_LIMITS
+            default 1200
+            range 1 16000
+
+    endmenu
+
+    config BSP_HUB_RATE_PERIOD_MS
+        int "CH637 real-time throughput poll period (ms)"
+        default 50
+        range 20 500
+        help
+            Period of the 0xEB..0xEE block-read sweep that yields per-port
+            down/up throughput (in bytes/s). One sweep transfers 104 data
+            bytes, i.e. about 11 ms of bus time at 100 kHz, so the bus caps
+            out near 80 Hz; 50 ms (20 Hz) leaves ~25% bus load.
+            The chip's internal refresh rate for these registers is not
+            documented - verify with a sustained bulk transfer on EVT before
+            trusting readings faster than 10 Hz.
+
+endmenu

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>USBHub Desktop</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">U</div>
+      <div><div class="brand-name">USBHub <span>Desktop</span></div><small>USB3-HUB-6P</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-btn active" data-view="monitor"><span class="ni">▤</span>实时监控</button>
+      <button class="nav-btn" data-view="config"><span class="ni">⚙</span>设备配置</button>
+      <button class="nav-btn" data-view="record"><span class="ni">●</span>数据录制</button>
+      <button class="nav-btn" data-view="settings"><span class="ni">◉</span>设置</button>
+    </nav>
+    <div class="side-bottom">
+      <div class="conn-card">
+        <div class="conn-line"><span id="connDot" class="dot off"></span><span id="connText">等待设备</span></div>
+        <small id="portText">自动查找 USBHub</small>
+        <button id="restartBtn" class="mini-btn" title="重新连接">重新连接</button>
+      </div>
+      <div class="side-version" id="appVersion">USBHub Desktop</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div><h1 id="viewTitle">实时监控</h1><p id="viewSub">6 个端口的速率、电压和电流</p></div>
+      <div class="top-right"><span id="fwBadge" class="pill">等待设备</span><span id="wifiBadge" class="pill subtle">WiFi —</span></div>
+    </header>
+
+    <section id="view-monitor" class="view active">
+      <div class="summary">
+        <div class="sum-item"><span>设备总功率</span><strong id="sumPower">—</strong></div>
+        <div class="sum-item"><span>USB 连接</span><strong id="sumUp">—</strong></div>
+        <div class="sum-item"><span>WiFi</span><strong id="sumWifi">—</strong></div>
+        <div class="sum-item"><span>运行时间</span><strong id="sumUptime">—</strong></div>
+        <div class="sum-item"><span>最近更新</span><strong id="sumLast">—</strong></div>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div class="panel chart-panel">
+        <div class="panel-head">
+          <div><h2>端口趋势</h2><small>自动更新，保留最近的趋势记录 · 采样率最高5Hz（电压电流硬件采样上限）</small></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="chartRate" class="select" title="实时状态上报 / 波形刷新率">
+              <option value="2000">0.5 Hz 省电</option>
+              <option value="1000">1 Hz</option>
+              <option value="500">2 Hz</option>
+              <option value="200">5 Hz 最高</option>
+            </select>
+            <select id="metricSelect" class="select">
+              <option value="current">电流 (A)</option>
+              <option value="voltage">电压 (V)</option>
+              <option value="rx">下载速率</option>
+              <option value="tx">上传速率</option>
+            </select>
+          </div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <canvas id="chart" height="260"></canvas>
+      </div>
+    </section>
+
+    <section id="view-config" class="view">
+      <div class="config-grid">
+        <div class="panel">
+          <div class="panel-head"><div><h2>WiFi 设置</h2><small>保存后 HUB 会连接这个 WiFi</small></div></div>
+          <label class="field"><span>WiFi 名称 SSID</span><input id="wifiSsid" maxlength="32" placeholder="例如 Home-5G" autocomplete="off"></label>
+          <label class="field"><span>WiFi 密码</span><input id="wifiPass" type="password" maxlength="64" placeholder="留空则保留原密码" autocomplete="new-password"></label>
+          <label class="check"><input id="wifiOpen" type="checkbox"> 开放网络（不需要密码）</label>
+          <div class="form-actions"><button class="btn primary" id="applyWifi">保存 WiFi</button><span class="form-hint" id="wifiHint">保存后不会显示密码</span></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h2>远程开机电脑MAC地址</h2><small>填写需要远程开机的目标电脑网卡 MAC 地址</small></div></div>
+          <label class="field"><span>电脑网卡 MAC 地址</span><input id="macInput" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false"></label>
+          <div class="form-actions"><button class="btn primary" id="applyMac">保存 MAC</button><button class="btn ghost" id="useLocalMac">使用本机MAC地址</button></div>
+          <div class="current-line">HUB 中保存的 MAC 地址：<b id="curMac">—</b></div>
+        </div>
+
+        <div class="panel wide">
+          <div class="panel-head"><div><h2>天气服务（apihz）</h2><small>填写天气服务的用户 ID 和 API Key，用于显示天气</small></div><button class="btn ghost" id="clearWeather">清除天气设置</button></div>
+          <div class="two-fields">
+            <label class="field"><span>天气用户 ID</span><input id="weatherId" maxlength="8" inputmode="numeric" placeholder="8 位数字" spellcheck="false"></label>
+            <label class="field"><span>天气 API Key</span><input id="weatherKey" maxlength="32" placeholder="服务商提供的 API Key" spellcheck="false" autocomplete="off"></label>
+          </div>
+          <div class="form-actions"><button class="btn primary" id="applyWeather">保存天气设置</button><span class="form-hint" id="weatherHint">用户 ID 和 API Key 需要同时填写</span></div>
+          <div class="current-line">HUB 当前：<b id="curWeather">未查询</b> <button class="link-btn" id="queryConfig">查看 HUB 当前设置</button></div>
+        </div>
+      </div>
+      <div class="section-heading wide"><span>HUB 屏幕与行为</span><small>这些设置保存在 HUB 或直接影响 HUB</small></div>
+      <div class="panel wide">
+        <div class="panel-head"><div><h2>HUB 页面显示</h2><small>勾选需要在 HUB 屏幕翻页中显示的主页面；至少保留 1 页</small></div><button class="btn ghost" id="savePages">保存页面</button></div>
+        <label class="field" style="max-width:420px"><span>开机默认页面（只能选择已显示的页面）</span><select id="defaultPage" class="select" style="width:100%"></select></label>
+        <div id="pageOrderList" class="page-order-list"></div>
+        <div class="settings-note" id="pagesNote">拖动左侧手柄调整 HUB 翻页顺序；勾选控制是否显示（设置页固定显示）。修改后会自动保存到 HUB。</div>
+      </div>
+      <div class="panel wide">
+        <div class="panel-head"><div><h2>待机页风格</h2><small>经典时钟 / 数码管 / 自定义背景壁纸时钟</small></div></div>
+        <label class="field"><span>待机样式</span><select id="idleStyle" class="select" style="width:100%"><option value="0">经典 · 简易时钟与天气</option><option value="1">数码管 · 数字大时钟</option><option value="2">自定义壁纸 · 时钟叠加</option></select></label>
+        <label class="field" id="wallThemeField" style="display:none"><span>自定义壁纸时钟主题</span><select id="wallTheme" class="select" style="width:100%"><option value="0">浅色主题 · 深色底 + 白色时钟/天气</option><option value="1">深色主题 · 浅色底 + 深色时钟/天气</option></select></label>
+        <div class="form-actions"><button class="btn primary" id="saveIdleStyle">应用样式</button><button class="btn ghost" id="pickWallpaper">选择自定义壁纸</button><input id="wallpaperFile" type="file" accept="image/*" style="display:none"></div>
+        <div id="wallpaperEditor" style="display:none;margin-top:10px">
+          <div class="settings-note" style="margin-bottom:6px">拖动图片选择显示区域，用滑块放大或缩小；确认后会保存到 HUB。</div>
+          <canvas id="wallpaperPreview" width="560" height="170" style="display:block;width:100%;height:auto;border:1px solid #e2e6eb;border-radius:8px;cursor:grab;background:#000"></canvas>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span style="font-size:12px;color:#6f7680">缩放</span><input id="wallpaperZoom" type="range" min="1" max="4" step="0.01" value="1" style="flex:1"><span id="wallpaperZoomLabel" style="font-size:12px;color:#6f7680;min-width:44px;text-align:right">100%</span></div>
+          <div class="form-actions"><button class="btn primary" id="applyWallpaper">确认并上传</button><button class="btn ghost" id="cancelWallpaper">取消</button></div>
+        </div>
+        <div class="settings-note" id="wallpaperNote">图片会自动调整到 560×170 并保存到 HUB，断电后仍保留。支持 PNG、JPG、WebP 等常见图片格式。<br>时钟主题按壁纸明暗选择：浅色或明亮的壁纸用「浅色主题」，深色壁纸用「深色主题」；切换立即生效。</div>
+      </div>
+      <div class="panel wide">
+        <div class="panel-head"><div><h2>HUB 远程关机</h2><small>在 HUB 的远程开机页长按电源按钮，可以关闭电脑</small></div></div>
+        <label class="switch-row"><div><b>允许 HUB 控制本机关机</b><small>开启后，电脑在线时会保留远程开机页；长按电源按钮 3 秒，松开后再等约 3 秒，电脑就会关机。关闭时不会执行关机。</small></div><input id="allowRemoteShutdown" type="checkbox" class="switch"></label>
+        <div class="settings-note" id="remoteShutdownNote">出于安全考虑默认关闭。</div>
+      </div>
+      <div class="panel wide">
+        <div class="panel-head"><div><h2>自动化任务</h2><small>满足触发条件后，自动切换 HUB 主页面</small></div><button class="btn ghost" id="addAutomation">添加任务</button></div>
+        <div id="autoList"></div>
+        <div class="settings-note">延时单位：秒。程序运行/程序停止运行：程序名例如 chrome.exe，只填 chrome 也可以；“程序停止运行”只在先观察到程序运行、随后退出时触发。HUB有USB设备插入：数据设备按端口协商速度判定，仅供电按无数据枚举但电流&gt;0.05A 判定，数据或供电满足任一即可。电脑开机/关机规则由 HUB 执行；只关闭 USBHub Desktop 不会当成电脑关机。</div>
+      </div>
+      <div class="section-heading wide"><span>设备维护</span><small>固件升级与设备级服务</small></div>
+      <div class="panel wide">
+        <div class="panel-head"><div><h2>固件升级</h2><small>选择 HUB 固件，上传到备用分区；启动失败会自动回退旧版本</small></div></div>
+        <div class="form-actions"><button class="btn primary" id="pickFirmware">选择固件并升级</button><span class="form-hint" id="firmwareFile">尚未选择</span></div>
+        <div class="settings-note" id="firmwareNote">选择 HUB 固件后会自动烧录并重启，过程中请不要断电。</div>
+      </div>
+      <div class="panel config-status"><span class="status-dot" id="cfgDot"></span><span id="cfgMessage">连接设备后可读取并修改配置</span></div>
+    </section>
+
+    <section id="view-record" class="view">
+      <div class="record-hero panel">
+        <div class="record-icon">●</div>
+        <div class="record-copy"><h2 id="recordTitle">数据录制未开始</h2><p id="recordSub">记录 6 个端口的速率、电压、电流和功率</p><div class="record-stats" id="recordStats">等待开始</div></div>
+        <div class="record-actions"><button class="btn primary big" id="recordBtn">开始录制</button><button class="btn ghost" id="openRecords">打开目录</button></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>记录内容</h2><small>导出为 CSV 表格，可用 Excel 打开</small></div></div>
+        <p class="muted">包含时间、设备运行时长、USB 连接状态、总功率，以及每个端口的功率、电压、电流、下载和上传速度。速率单位 B/s，电压 V，电流 A，功率 W。</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>最近一次数据</h2><small>录制和实时监控使用同一份数据</small></div></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>接口</th><th>下载</th><th>上传</th><th>电压</th><th>电流</th><th>功率</th></tr></thead><tbody id="lastTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="panel">
+        <div class="panel-head"><div><h2>界面主题</h2><small>只改变上位机窗口的外观，不影响 HUB 屏幕</small></div></div>
+        <div class="theme-segment" id="themeSegment" role="group" aria-label="界面主题">
+          <button type="button" class="theme-btn" data-theme-choice="light">浅色</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark">深色</button>
+          <button type="button" class="theme-btn" data-theme-choice="system">跟随系统</button>
+        </div>
+        <div class="settings-note" id="themeNote">跟随系统会随 Windows 应用的深色/浅色模式自动切换。</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>开机启动</h2><small>登录 Windows 后自动在后台运行</small></div></div>
+        <label class="switch-row"><div><b>开机自动启动 USBHub Desktop</b><small>启动时不显示主窗口，只保留系统托盘图标；点击托盘可打开主界面。</small></div><input id="autoStart" type="checkbox" class="switch"></label>
+        <div class="settings-note" id="autoStartNote"></div>
+      </div>
+      <div class="panel" id="updatePanel">
+        <div class="panel-head"><div><h2>检查更新</h2><small>从 GitHub 仓库 <b>ztstc/usbhub-ota</b> 检查 USBHub Desktop 新版本</small></div></div>
+        <div class="update-row">
+          <div>
+            <div class="kv"><span>当前应用版本</span><b id="updateCurrent">—</b></div>
+            <div class="update-status" id="updateStatus">尚未检查</div>
+          </div>
+          <button class="btn primary" id="checkUpdate" type="button">检查更新</button>
+        </div>
+        <div id="updateDetails" class="update-details" hidden>
+          <div class="update-meta" id="updateMeta"></div>
+          <div class="update-notes" id="updateNotes"></div>
+          <div class="form-actions"><button class="btn primary" id="openUpdate" type="button" hidden>打开 GitHub 下载</button></div>
+        </div>
+        <div class="settings-note">只读取 GitHub 的公开 Release/更新清单，不上传本机数据；下载或安装由你在浏览器中确认。</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>DeepSeek API 余额</h2><small>API Key 只保存在本机，用于查询余额并显示在 HUB 上</small></div><button class="btn ghost" id="clearDeepseek">清除 Key</button></div>
+        <label class="field"><span>DeepSeek API Key</span><input id="deepseekKey" type="password" maxlength="256" placeholder="sk-..." spellcheck="false" autocomplete="off"></label>
+        <div class="form-actions"><button class="btn primary" id="saveDeepseek">保存 Key</button><span class="form-hint" id="deepseekNote">每 60 秒查询一次余额</span></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>应用信息</h2><small>连接 HUB、查看状态、修改设置和记录数据</small></div></div>
+        <div class="kv"><span>应用版本</span><b id="aboutVersion">—</b></div>
+        <div class="kv"><span>固件版本</span><b id="aboutFw">—</b></div>
+        <div class="kv"><span>连接状态</span><b id="aboutCompat">等待设备</b></div>
+        <div class="kv"><span>连接方式</span><b id="aboutPort">自动连接 USB 设备</b></div>
+        <div class="kv"><span>数据目录</span><b id="aboutUserData" class="path">—</b></div>
+        <div class="settings-note">关闭窗口会收进系统托盘，后台继续采集与录制。真正退出请使用托盘菜单“退出”。</div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<script src="tauri-shim.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Name,     Type, SubType, Offset,   Size,     Flags
+# 16MB flash（N16R8）：双 OTA 各 6MB + 3.875MB 数据区
+# 2026-12 调整：原 4MB/4MB + 7MB storage 的 app 余量只有 1MB 左右，
+# 12px 全量中文字库已经让 bin 涨到 2.9MB，后续再接功能很容易顶到分区上限。
+# 现在每个 OTA 槽 6MB（bin 约 3MB，余量约 50%），storage 让出 3.125MB。
+# 注意：必须有 otadata，否则二级引导器不会去 ota_0/ota_1 找固件。
+nvs,        data, nvs,     0x9000,   0x6000,
+otadata,    data, ota,     0xF000,   0x2000,
+phy_init,   data, phy,     0x11000,  0x1000,
+ota_0,      app,  ota_0,   0x20000,  0x600000,
+ota_1,      app,  ota_1,   0x620000, 0x600000,
+storage,    data, spiffs,  0xC20000, 0x3E0000,

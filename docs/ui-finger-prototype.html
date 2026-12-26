@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>USB Hub 560×170 手指友好版 UI 原型</title>
+<style>
+  :root{
+    --bg:#0E1013; --card:#17191E; --line:#262A31; --t1:#ECEEF1; --t2:#A7AEB8; --t3:#8B929C;
+    --green:#3ECF8E; --amber:#F2B33D; --red:#F0553C; --blue:#8BBDF0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#08090B;color:#cfd3d9;
+       font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+       display:flex;flex-direction:column;align-items:center;padding:20px 16px 56px}
+  h1{font-size:16px;font-weight:600;color:#e6e9ee;margin:0 0 4px}
+  .sub{font-size:12px;color:#6d747e;margin-bottom:14px;text-align:center;line-height:1.7}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;justify-content:center;max-width:900px}
+  .tab{font-size:12px;padding:6px 11px;border:1px solid #262a31;border-radius:7px;
+       background:#14161a;color:#a9b0ba;cursor:pointer}
+  .tab:hover{border-color:#39414c;color:#e6e9ee}
+  .tab.on{background:#1d2a22;border-color:#2f6f52;color:#8fe3bb}
+  .toggle{font-size:12px;padding:6px 11px;border:1px solid #3a2a2a;border-radius:7px;
+       background:#1a1212;color:#e3a49a;cursor:pointer}
+  .toggle.on{background:#2a1512;border-color:#5f2c26;color:#ffb4a6}
+  .bezel{background:#1b1e23;padding:10px;border-radius:14px;border:1px solid #2a2e35;
+         margin-bottom:16px}
+  .frame{width:1120px;height:340px;overflow:hidden;border-radius:6px}
+  .screen{width:560px;height:170px;background:var(--bg);position:relative;overflow:hidden;
+          transform:scale(2);transform-origin:top left;user-select:none}
+  .hidden{display:none}
+  .screen.audit .hit{outline:1px dashed rgba(255,80,60,.85);outline-offset:-1px}
+
+  /* ---------- 常驻状态栏（主页面） ---------- */
+  .status{position:absolute;left:0;top:0;width:560px;height:30px;display:flex;align-items:center;
+          padding:0 12px;gap:9px;font-size:13px}
+  .clock{font-weight:500;color:var(--t1);font-variant-numeric:tabular-nums}
+  .date{font-size:11px;color:var(--t3)}
+  .link{display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border-radius:8px;
+        background:#14251c;color:#7fe0b0;border:1px solid #24503c}
+  .dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block}
+  .right{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t3)}
+  .right b{color:var(--t1);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:12px}
+  .bars i{width:3px;background:var(--green);border-radius:1px}
+  .bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:7px}
+  .bars i:nth-child(3){height:9px}.bars i:nth-child(4){height:12px}
+
+  /* ---------- 子页头 ---------- */
+  .subhead{position:absolute;left:0;top:0;width:560px;height:36px}
+  .subhead .hd-line{position:absolute;left:0;top:36px;width:560px;height:1px;background:#1C2027}
+  .title{position:absolute;left:48px;top:9px;font-size:16px;font-weight:600;color:var(--t1)}
+  .subhead .rt{position:absolute;right:14px;top:12px;font-size:12px;color:var(--t3)}
+  .back{position:absolute;left:0;top:0;width:64px;height:44px;display:flex;align-items:center;
+        justify-content:center;cursor:pointer;border-radius:8px}
+  .back:hover{background:#15181d}
+  .back i{width:9px;height:9px;border-left:2px solid var(--blue);border-bottom:2px solid var(--blue);
+          transform:rotate(45deg);margin-left:6px}
+
+  /* ---------- 通用按钮 / 行 ---------- */
+  .btn{position:absolute;height:44px;display:flex;align-items:center;justify-content:center;
+       font-size:14px;border-radius:8px;border:1px solid #2C3037;background:#16181D;
+       color:var(--t2);cursor:pointer}
+  .btn:hover{border-color:#4a5058;color:#e6e9ee}
+  .btn.primary{background:#17222E;border-color:#33566F;color:#9CCBF0}
+  .btn.primary:hover{background:#1b2a3a}
+  .btn.green{background:#12211A;border-color:#2B5C46;color:#7FE0B0}
+  .btn.warn{background:#241413;border-color:#5F2C26;color:#FFB4A6}
+  .btn.dis{opacity:.42;pointer-events:none}
+  .row{position:absolute;left:14px;width:532px;height:44px;background:var(--card);
+       border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;
+       padding:0 14px;gap:10px;cursor:pointer}
+  .row:hover{border-color:#3a4048}
+  .row.sel{background:#12211A;border-color:#2B5C46}
+  .row .rl{font-size:14px;color:var(--t1)}
+  .row .rv{margin-left:auto;font-size:13px;color:var(--t2)}
+  .row .rv.g{color:#7FE0B0}
+
+  .kv{position:absolute;left:14px;width:532px;height:22px;display:flex;align-items:center;
+      font-size:12px;color:var(--t2)}
+  .kv em{font-style:normal;color:var(--t3)}
+  .kv b{margin-left:auto;font-weight:500;color:var(--t1);font-size:13px}
+
+  /* ---------- 设置页 ---------- */
+  .cards{position:absolute;left:14px;top:34px;width:532px;display:grid;
+         grid-template-columns:repeat(3,1fr);gap:8px}
+  .card{height:58px;background:var(--card);border:1px solid var(--line);border-radius:8px;
+        padding:8px 12px;cursor:pointer}
+  .card:hover{border-color:#3a4048}
+  .card .n{font-size:14px;color:var(--t1);line-height:18px}
+  .card .v{font-size:12px;color:var(--t3);line-height:16px;margin-top:3px;
+           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- 亮度页 ---------- */
+  .slider{position:absolute;left:70px;top:44px;width:400px;height:44px;cursor:pointer}
+  .slider .trk{position:absolute;left:0;top:18px;width:400px;height:8px;background:#20242B;border-radius:4px}
+  .slider .fill{position:absolute;left:0;top:18px;width:252px;height:8px;background:#C7D3E3;border-radius:4px}
+  .slider .knob{position:absolute;left:238px;top:6px;width:32px;height:32px;border-radius:50%;
+               background:#ECEEF1;box-shadow:0 0 0 4px rgba(236,238,241,.18)}
+  .stepbtn{position:absolute;top:44px;width:48px;height:44px;border-radius:8px;border:1px solid #2C3037;
+           background:#16181D;color:var(--t1);font-size:22px;display:flex;align-items:center;
+           justify-content:center;cursor:pointer}
+  .stepbtn:hover{background:#20242b}
+  .chips{position:absolute;top:96px;height:44px;display:flex;gap:8px}
+  .chip{width:110px;height:44px;border-radius:8px;border:1px solid #262A31;background:#16181D;
+        color:var(--t2);font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .chip.on{background:#17222E;border-color:#33566F;color:#9CCBF0}
+
+  /* ---------- 城市页 ---------- */
+  .plist{position:absolute;left:12px;top:36px;width:120px;height:132px;overflow:hidden;
+         border-right:1px solid #1C2027}
+  .prow{height:44px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--t2);
+        cursor:pointer;border-bottom:1px solid #171B21}
+  .prow.on{background:#17222E;color:#9CCBF0;border-left:3px solid #33566F;padding-left:9px}
+  .cgrid{position:absolute;left:144px;top:36px;width:404px;height:132px;overflow:hidden;
+         display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:44px}
+  .ccell{display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--t1);
+         border-bottom:1px solid #1C2027;border-right:1px solid #1C2027;cursor:pointer}
+  .ccell:hover{background:#161a20}
+  .ccell.on{background:#12211A;color:#7FE0B0}
+
+  /* ---------- 波形页 ---------- */
+  .chartbox{position:absolute;left:12px;top:32px;width:414px;height:98px;background:#12141A;
+            border:1px solid #20242B;border-radius:6px;overflow:hidden;cursor:pointer}
+  .chartbox svg{position:absolute;left:0;top:0;width:100%;height:100%}
+  .axis{position:absolute;font-size:10px;color:#8B929C}
+  .rpanel{position:absolute;left:378px;top:32px;width:170px;height:76px}
+  .rrow{position:absolute;left:0;width:170px;height:25px;display:flex;align-items:center;
+        font-size:11px;color:var(--t3)}
+  .rrow b{margin-left:auto;font-size:12px;font-weight:500;color:var(--t1)}
+  .portrow{position:absolute;left:12px;top:112px;height:44px;display:flex;gap:4px}
+  .pbtn{width:50px;height:44px;border-radius:8px;border:1px solid #262A31;background:#16181D;
+        color:var(--t2);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .pbtn.on{background:#17222E;border-color:#33566F;color:#9CCBF0}
+  .wbtn{position:absolute;top:112px;height:44px;border-radius:8px;border:1px solid #2C3037;
+        background:#16181D;color:var(--t2);display:flex;align-items:center;justify-content:center;
+        font-size:13px;cursor:pointer}
+  .wbtn:hover{border-color:#4a5058;color:#e6e9ee}
+
+  /* ---------- 端口页 ---------- */
+  .tiles{position:absolute;left:0;top:32px;width:560px;height:122px;display:flex;gap:4px;
+         padding:0 12px}
+  .tile{flex:1;height:116px;border-radius:7px;background:var(--card);border:1px solid var(--line);
+        padding:7px 8px;position:relative;cursor:pointer}
+  .tile.g{border-color:#2B5C46;background:#12211A}
+  .tile.a{border-color:#5C4A22;background:#211A10}
+  .tile .no{font-size:12px;color:var(--t2);font-weight:500}
+  .tile .st{position:absolute;right:9px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .tile .spd{font-size:20px;line-height:24px;font-weight:500;color:var(--t1);margin-top:9px}
+  .tile .amp{font-size:16px;line-height:18px;font-weight:500;color:var(--t1);margin-top:13px}
+  .tile .volt{font-size:11px;color:var(--t3);margin-top:4px}
+
+  /* ---------- 远程开机页 ---------- */
+  .hostcard{position:absolute;left:24px;top:34px;width:330px;height:110px;background:var(--card);
+            border:1px solid var(--line);border-radius:9px;padding:14px 18px}
+  .hostcard .n{font-size:20px;font-weight:600;color:var(--t1)}
+  .hostcard .m{font-size:12px;color:var(--t2);margin-top:8px}
+  .hostcard .st{font-size:12px;color:#F0C572;margin-top:8px}
+
+  /* ---------- 审计 ---------- */
+  .auditbox{width:900px;max-width:96vw;background:#101216;border:1px solid #23272e;
+            border-radius:10px;padding:12px 14px;margin-top:4px}
+  .auditbox h2{font-size:13px;color:#e6e9ee;margin:0 0 8px;font-weight:600}
+  .auditbox table{width:100%;border-collapse:collapse;font-size:12px}
+  .auditbox th,.auditbox td{padding:4px 8px;border-bottom:1px solid #1b1f26;text-align:left}
+  .auditbox th{color:#8B929C;font-weight:500}
+  .ok{color:#7FE0B0}.bad{color:#FF9D8C}
+  .toast{position:fixed;right:18px;bottom:18px;background:#17222E;border:1px solid #33566F;
+         color:#9CCBF0;font-size:12px;padding:8px 12px;border-radius:8px;opacity:0;
+         transition:opacity .18s;pointer-events:none;max-width:420px}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+  <h1>USB Hub 560×170 · 手指友好版 UI 原型</h1>
+  <p class="sub">目标：所有可点目标短边 ≥ 44px（业界触控下限）。开关“热区检查”可看每个热区的实际矩形，<br>
+     下方表格会列出所有小于 44×44 的控件。布局尺寸与 LVGL 坐标一一对应（1px = 屏上 1px）。</p>
+
+  <div class="bar" id="tabs"></div>
+  <div class="bar">
+    <button class="toggle" id="auditBtn">热区检查（显示虚线框）</button>
+    <button class="tab" id="rescan">重新扫描当前页</button>
+  </div>
+
+  <div class="bezel"><div class="frame" id="frame"></div></div>
+
+  <div class="auditbox">
+    <h2>触控目标审计 · <span id="auditSummary"></span></h2>
+    <table><thead><tr><th>页面</th><th>控件</th><th>热区 (w×h)</th><th>结果</th></tr></thead>
+    <tbody id="auditBody"></tbody></table>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+ * 屏幕定义。坐标就是 LVGL 画布坐标（560×170），不缩放。
+ * ============================================================ */
+const status = `
+  <div class="status">
+    <span class="clock">23:14</span><span class="date">11/30 周一</span>
+    <span class="link"><span class="dot"></span>上行 5G</span>
+    <span class="right"><span class="bars"><i></i><i></i><i></i><i></i></span><b>28.5W</b></span>
+  </div>`;
+
+function subhead(title, right='', rightClass='') {
+  return `<div class="subhead">
+    <div class="back hit" data-name="返回"><i></i></div>
+    <div class="title">${title}</div>
+    <div class="rt ${rightClass}">${right}</div>
+    <div class="hd-line"></div>
+  </div>`;
+}
+
+const screens = {
+  ports: {name:'① 端口', html: status + `
+    <div class="tiles">
+      ${[['1','5G','1.21A','5.02V','g'],['2','480M','0.68A','4.98V','g'],
+         ['3','仅供电','0.15A','5.01V','a'],['4','—','空闲','5.01V',''],
+         ['5','5G','2.24A','4.91V','g'],['6','5G','0.74A','4.99V','g']]
+        .map(t=>`<div class="tile hit ${t[4]}" data-name="端口 ${t[0]}">
+          <div class="no">${t[0]}</div><div class="st"></div>
+          <div class="spd">${t[1]}</div><div class="amp">${t[2]}</div><div class="volt">${t[3]}</div></div>`).join('')}
+    </div>`},
+
+  settings: {name:'⑥ 设置', html: status + `
+    <div class="cards">
+      <div class="card hit" data-name="语言"><div class="n">语言</div><div class="v">简体中文</div></div>
+      <div class="card hit" data-name="WiFi"><div class="n">WiFi</div><div class="v">Home-5G</div></div>
+      <div class="card hit" data-name="天气位置"><div class="n">天气位置</div><div class="v">北京 · 自动</div></div>
+      <div class="card hit" data-name="端口状态"><div class="n">端口状态</div><div class="v">6 口 · 实时</div></div>
+      <div class="card hit" data-name="显示与亮度"><div class="n">显示与亮度</div><div class="v">63%</div></div>
+      <div class="card hit" data-name="关于"><div class="n">关于</div><div class="v">v0.9.3</div></div>
+    </div>`},
+
+  bright: {name:'亮度', html: subhead('显示与亮度','63%') + `
+    <div class="stepbtn hit" style="left:14px" data-name="亮度 -1 档">−</div>
+    <div class="slider hit" data-name="亮度滑条">
+      <div class="trk"></div><div class="fill"></div><div class="knob"></div>
+    </div>
+    <div class="stepbtn hit" style="left:480px" data-name="亮度 +1 档">+</div>
+    <div style="position:absolute;left:14px;top:110px;font-size:12px;color:var(--t3)">自动息屏</div>
+    <div class="chips" style="left:70px">
+      <div class="chip on hit" data-name="息屏 5 分钟">5 分钟</div>
+      <div class="chip hit" data-name="息屏 10 分钟">10 分钟</div>
+      <div class="chip hit" data-name="息屏 30 分钟">30 分钟</div>
+      <div class="chip hit" data-name="息屏 永不">永不</div>
+    </div>
+    <div style="position:absolute;left:14px;top:150px;font-size:12px;color:var(--t3)">
+      调亮后立即生效 · 电脑离线时才会自动息屏</div>`},
+
+  lang: {name:'语言', html: subhead('语言','简体中文') + `
+    <div class="row sel hit" style="top:44px" data-name="简体中文">
+      <span class="rl">简体中文</span><span class="rv g">当前</span></div>
+    <div class="row dis" style="top:96px">
+      <span class="rl" style="color:#555B64">English</span>
+      <span class="rv" style="color:#555B64">暂未提供</span></div>
+    <div style="position:absolute;left:14px;top:150px;font-size:12px;color:var(--t3)">
+      更多语言将在后续版本提供</div>`},
+
+  wifi: {name:'WiFi', html: subhead('WiFi','已连接') + `
+    <div class="kv" style="top:40px"><em>当前网络</em>
+      <span style="margin-left:auto;color:#7FE0B0;font-size:13px">Home-5G</span>
+      <span class="bars" style="margin-left:8px"><i></i><i></i><i></i><i></i></span></div>
+    <div class="kv" style="top:62px"><em>地址</em><b>192.168.1.42</b></div>
+    <div class="kv" style="top:84px"><em>状态</em><b style="color:#7FE0B0">已连接 · 信号好</b></div>
+    <div class="btn primary hit" style="left:14px;top:110px;width:320px" data-name="打开热点">打开热点，用手机设置</div>
+    <div class="btn warn hit" style="left:346px;top:110px;width:200px" data-name="忘记网络">忘记网络</div>`},
+
+  about: {name:'关于', html: subhead('关于','v0.9.3') + `
+    <div class="kv" style="top:40px"><em>型号</em><b>USB3-HUB-7P</b></div>
+    <div class="kv" style="top:62px"><em>版本</em><b>v0.9.3</b></div>
+    <div class="kv" style="top:84px"><em>接口</em><b>USB 3.0 · 7 口</b></div>
+    <div class="btn ghost hit" style="left:14px;top:112px;width:330px;justify-content:flex-start;
+         padding:0 14px;gap:8px" data-name="检查更新">
+      <span style="font-size:14px;color:var(--t1)">检查更新</span>
+      <span style="font-size:12px;color:var(--t3)">点此检查</span>
+      <span style="margin-left:auto;font-size:14px;color:var(--t3)">›</span></div>
+    <div class="btn warn hit" style="left:354px;top:112px;width:190px" data-name="长按恢复出厂">
+      长按 2 秒，恢复出厂</div>`},
+
+  update: {name:'更新', html: subhead('固件更新','有新版本') + `
+    <div style="position:absolute;left:14px;top:42px;font-size:12px;color:var(--t2)">当前 v0.9.3</div>
+    <div style="position:absolute;left:14px;top:62px;font-size:16px;color:#7FE0B0;font-weight:600">
+      新版本 v0.9.4</div>
+    <div style="position:absolute;left:14px;top:88px;font-size:12px;color:var(--t3)">
+      修复：端口页偶发空白 · 开机页方框字</div>
+    <div class="btn primary hit" style="left:180px;top:112px;width:230px" data-name="立即更新">立即更新</div>
+    <div class="btn hit" style="left:420px;top:112px;width:126px" data-name="稍后">稍后</div>`},
+
+  weather: {name:'天气', html: subhead('天气位置','') + `
+    <div class="row hit" style="top:44px" data-name="自动定位开关">
+      <span class="rl">自动定位</span>
+      <span style="font-size:12px;color:#7FE0B0">开启 · 已定位到北京</span>
+      <span style="margin-left:auto;width:34px;height:20px;border-radius:10px;background:#1E3A30;
+            border:1px solid #2B5C46;position:relative">
+        <span style="position:absolute;left:16px;top:4px;width:10px;height:10px;border-radius:50%;
+              background:var(--green)"></span></span>
+    </div>
+    <div class="row hit" style="top:96px" data-name="选择城市">
+      <span class="rl">选择城市</span><span class="rv g">北京</span>
+      <span style="margin-left:8px;color:#5A616B;font-size:14px">›</span>
+    </div>
+    <div style="position:absolute;left:14px;top:150px;font-size:12px;color:var(--t3)">
+      天气数据 · 多云 18° · 刚刚更新</div>`},
+
+  city: {name:'城市', html: subhead('选择城市','当前 北京') + `
+    <div class="plist">
+      ${['直辖市','河北省','山西省','广东省','浙江省'].map((p,i)=>
+        `<div class="prow hit ${i===0?'on':''}" data-name="省份 ${p}">${p}</div>`).join('')}
+    </div>
+    <div class="cgrid">
+      ${['北京','上海','天津','重庆','广州','深圳','杭州','宁波','温州'].map((c,i)=>
+        `<div class="ccell hit ${i===0?'on':''}" data-name="城市 ${c}">${c}</div>`).join('')}
+    </div>`},
+
+  wave: {name:'波形', html: status + `
+    <div class="chartbox hit" data-name="点击图表切换模式">
+      <svg style="left:42px;width:326px" viewBox="0 0 326 98" preserveAspectRatio="none">
+        <path d="M0 72 L36 60 L72 66 L108 44 L144 52 L180 34 L216 42 L252 24 L288 32 L326 26"
+              fill="none" stroke="#3ECF8E" stroke-width="1.6"/>
+        <path d="M0 54 L36 50 L72 56 L108 48 L144 52 L180 46 L216 50 L252 44 L288 48 L326 46"
+              fill="none" stroke="#5C8CFF" stroke-width="1.4" opacity=".9"/>
+      </svg>
+      <span class="axis" style="left:4px;top:2px">1.0A</span>
+      <span class="axis" style="left:4px;top:38px">0.5</span>
+      <span class="axis" style="left:4px;top:74px">0</span>
+      <span class="axis" style="right:4px;top:2px">5.04V</span>
+      <span class="axis" style="right:4px;top:38px">5.00</span>
+      <span class="axis" style="right:4px;top:74px">4.96</span>
+    </div>
+    <div class="wbtn hit" style="left:438px;top:32px;width:110px;flex-direction:column;line-height:1.25"
+         data-name="端口循环 3/6">
+      <span>端口 3/6</span><span style="font-size:10px;color:#8B929C">点击切换</span></div>
+    <div class="wbtn hit" style="left:438px;top:84px;width:110px;flex-direction:column;line-height:1.25"
+         data-name="重置电量">
+      <span>重置电量</span><span style="font-size:10px;color:#8B929C">仅电模式</span></div>
+    <div style="position:absolute;left:12px;top:134px;width:414px;font-size:12px;color:var(--t1)">
+      电流 1.21A · 电压 5.02V · 电量 0.35Ah</div>
+    <div style="position:absolute;left:438px;top:134px;width:110px;font-size:12px;color:var(--t3)">
+      点图切模式</div>`},
+
+  wol: {name:'开机', html: status + `
+    <div class="hostcard">
+      <div class="n">这台电脑</div>
+      <div class="m">A4:83:E7:2C:11:9B · 已登记</div>
+      <div class="st">● 已关机 · 可远程开机</div>
+      <div style="font-size:12px;color:var(--t3);margin-top:6px">广播 192.168.1.255</div>
+    </div>
+    <div class="hit" style="position:absolute;left:402px;top:40px;width:88px;height:88px;
+         border-radius:50%" data-name="长按开机按钮">
+      <div style="position:absolute;left:8px;top:8px;width:72px;height:72px;border-radius:50%;
+           background:#211A10;border:1px solid #5C4A22;display:flex;align-items:center;
+           justify-content:center;font-size:13px;color:#F0C572">开机</div>
+    </div>
+    <div style="position:absolute;left:382px;top:134px;width:128px;text-align:center;
+         font-size:12px;color:var(--t2)">长按 1.5 秒开机</div>`},
+};
+
+/* ============================================================
+ * 渲染 + 审计
+ * ============================================================ */
+const frame = document.getElementById('frame');
+const tabs = document.getElementById('tabs');
+const auditBody = document.getElementById('auditBody');
+const auditSummary = document.getElementById('auditSummary');
+const initial = new URLSearchParams(location.search).get('p') || 'settings';
+let current = (initial in screens) ? initial : 'settings';
+let auditOn = false;
+
+Object.entries(screens).forEach(([id, s]) => {
+  const b = document.createElement('button');
+  b.className = 'tab' + (id === current ? ' on' : '');
+  b.textContent = s.name;
+  b.dataset.id = id;
+  b.onclick = () => { current = id; render(); };
+  tabs.appendChild(b);
+});
+
+function render() {
+  const s = screens[current];
+  frame.innerHTML = `<div class="screen ${auditOn?'audit':''}" id="scr">${s.html}</div>`;
+  [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.id === current));
+  bindClicks();
+  runAudit();
+}
+
+function bindClicks() {
+  document.querySelectorAll('#scr .hit').forEach(el => {
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const name = el.dataset.name || '(未命名)';
+      toast(`点击：${name}  @ (${Math.round(ev.offsetX)}, ${Math.round(ev.offsetY)})`);
+    });
+  });
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1600);
+}
+
+function runAudit() {
+  auditBody.innerHTML = '';
+  const hits = [...document.querySelectorAll('#scr .hit')];
+  let bad = 0;
+  const rows = [];
+  hits.forEach(el => {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const pass = w >= 44 && h >= 44;
+    if (!pass) bad++;
+    rows.push({name: el.dataset.name || '(未命名)', w, h, pass});
+  });
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${screens[current].name}</td><td>${r.name}</td>
+      <td>${r.w} × ${r.h}</td><td class="${r.pass?'ok':'bad'}">${r.pass?'PASS':'FAIL (<44)'}</td>`;
+    auditBody.appendChild(tr);
+  });
+  auditSummary.innerHTML = bad === 0
+    ? `<span class="ok">${hits.length} 个热区全部 ≥ 44px</span>`
+    : `<span class="bad">${bad} / ${hits.length} 个热区小于 44px</span>`;
+}
+
+document.getElementById('auditBtn').onclick = e => {
+  auditOn = !auditOn;
+  e.target.classList.toggle('on', auditOn);
+  const scr = document.getElementById('scr');
+  if (scr) scr.classList.toggle('audit', auditOn);
+};
+document.getElementById('rescan').onclick = runAudit;
+
+render();
+</script>
+</body>
+</html>

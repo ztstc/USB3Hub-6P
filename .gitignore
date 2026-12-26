@@ -1,0 +1,84 @@
+# ---------- build products / local-only outputs ----------
+out/
+backup/
+archive/
+tmp/
+.workbuddy/
+.tmp_*
+*.log
+*.bin
+*.exe
+*.dll
+*.elf
+*.map
+*.zip
+*.7z
+*.tar.gz
+*.bak
+*.pyc
+**/__pycache__/
+
+# ---------- firmware build / ESP-IDF ----------
+firmware/hub/build*/
+firmware/hub/managed_components/
+firmware/hub/tmp_*.bin
+firmware/hub/sdkconfig.old
+firmware/idf6-env.bat
+
+# ---------- desktop (Tauri / Rust / Node) ----------
+desktop/node_modules/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/icons/icon.png
+*.pdb
+
+# ---------- legacy Electron/Python host (moved to local archive) ----------
+host/
+
+# ---------- hardware: third-party / heavy / not for publication ----------
+hardware/enclosure/
+hardware/外壳/
+hardware/datasheets/
+hardware/netlists/
+hardware/gerber/*.zip
+hardware/gerber制造文件/*第一代.zip
+*.pdf
+*.tel
+*.STEP
+*.stl
+*.SLDPRT
+*.SLDASM
+
+# ---------- screen vendor demos / reference code (not ours) ----------
+display-tft-*/
+sim/build/
+sim/out/
+sim/win/
+sim/fonts/
+WOL/
+ota-repo-template/
+
+# ---------- screenshots / images ----------
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+
+# README / docs assets produced by this project
+!docs/images/dsh-hub-status/*.png
+!docs/images/readme/*.png
+!docs/images/hardware/*.png
+!docs/images/hardware/*.jpg
+!docs/images/hardware/*.jpeg
+!docs/images/hardware/*.webp
+
+# Tauri icon (docs/images/hardware is whitelisted above for author-supplied photos)
+!desktop/src-tauri/icons/icon.png
+
+# ---------- local settings / secrets ----------
+settings.json
+host/tauri-prototype/../*/config.json
+desktop/src-tauri/*.pem
+desktop/src-tauri/*.key
+.env
