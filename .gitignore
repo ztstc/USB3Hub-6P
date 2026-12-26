@@ -75,6 +75,8 @@ ota-repo-template/
 
 # Tauri icon (docs/images/hardware is whitelisted above for author-supplied photos)
 !desktop/src-tauri/icons/icon.png
+# Own second-generation Gerber (published with the same asset-rights notice)
+!hardware/gerber制造文件/2026-12-25第二代.zip
 
 # ---------- local settings / secrets ----------
 settings.json
@@ -82,3 +84,6 @@ host/tauri-prototype/../*/config.json
 desktop/src-tauri/*.pem
 desktop/src-tauri/*.key
 .env
+
+# raw camera originals (optimized copies under docs/images/hardware are tracked)
+实拍图片/

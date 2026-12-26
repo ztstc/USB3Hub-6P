@@ -1001,7 +1001,7 @@ CONFIG_NETWIFI_AP_SSID="USBHub"
 # USB Hub OTA
 #
 # default:
-CONFIG_OTA_MANIFEST_URL="https://raw.githubusercontent.com/ztstc/usbhub-ota/main"
+CONFIG_OTA_MANIFEST_URL="https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main"
 # default:
 CONFIG_OTA_AUTO_CHECK_HOURS=0
 # end of USB Hub OTA

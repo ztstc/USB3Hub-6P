@@ -30,7 +30,7 @@
 static const char *TAG = "ota";
 
 #ifndef CONFIG_OTA_MANIFEST_URL
-#define CONFIG_OTA_MANIFEST_URL "https://raw.githubusercontent.com/OWNER/usbhub-ota/main"
+#define CONFIG_OTA_MANIFEST_URL "https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main"
 #endif
 
 /**

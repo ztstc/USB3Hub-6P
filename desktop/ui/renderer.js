@@ -1095,7 +1095,7 @@ const PAGE_NAMES = ['待机', '端口', '波形', '性能', '远程开机', '设
           setUpdateStatus('检查失败：' + ((r && r.error) || '未知错误'), 'error');
           return;
         }
-        const repo = r.repo || 'ztstc/usbhub-ota';
+      const repo = r.repo || 'ztstc/USB3Hub-6P';
         if (r.available) {
           setUpdateStatus('发现新版本 v' + r.latest + '（当前 v' + r.current + '）', 'good');
           $('updateMeta').textContent = '来源：GitHub Release · ' + repo + (r.published_at ? ' · ' + r.published_at.slice(0, 10) : '');

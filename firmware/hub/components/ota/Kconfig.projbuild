@@ -2,7 +2,7 @@ menu "USB Hub OTA"
 
 config OTA_MANIFEST_URL
     string "Manifest URL (https)"
-    default "https://raw.githubusercontent.com/OWNER/usbhub-ota/main"
+    default "https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main"
     help
         设备从这里拉 JSON 清单：
         {"version":"1.1.0","url":"https://.../usbhub.bin",

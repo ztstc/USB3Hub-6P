@@ -1594,7 +1594,7 @@ fn system_times() -> (u64, u64, u64) {
 
 // ---------------------------------------------------------------------------
 // 上位机更新检查（GitHub Releases / 可选 desktop/release/manifest.json）
-const UPDATE_REPO: &str = "ztstc/usbhub-ota";
+const UPDATE_REPO: &str = "ztstc/USB3Hub-6P";
 
 fn update_version_parts(value: &str) -> Vec<u64> {
     let mut parts = Vec::new();
@@ -1640,7 +1640,7 @@ fn update_release_result(body: &str, current: &str) -> Value {
     let lower = |a: &Value| a.get("name").and_then(|x| x.as_str()).unwrap_or("").to_lowercase();
     let exe = assets.iter().find(|a| {
         let n = lower(a);
-        n.ends_with(".exe") && (n.contains("usbhub") || n.contains("tauri") || n.contains("desktop"))
+        n.ends_with(".exe") && (n.contains("usbhub") || n.contains("desktop"))
     }).or_else(|| assets.iter().find(|a| lower(a).ends_with(".exe")));
     let asset_url = exe.and_then(|a| a.get("browser_download_url")).and_then(|x| x.as_str()).unwrap_or("");
     let asset_name = exe.and_then(|a| a.get("name")).and_then(|x| x.as_str()).unwrap_or("");
@@ -1710,8 +1710,8 @@ pub fn check_app_update() -> Value {
 }
 
 pub fn open_external_url(url: &str) -> bool {
-    let allowed = url.starts_with("https://github.com/ztstc/usbhub-ota/")
-        || url.starts_with("https://raw.githubusercontent.com/ztstc/usbhub-ota/");
+    let allowed = url.starts_with("https://github.com/ztstc/USB3Hub-6P/")
+        || url.starts_with("https://raw.githubusercontent.com/ztstc/USB3Hub-6P/");
     if !allowed || url.chars().any(|c| c.is_control() || c == '"' || c == '\'') {
         return false;
     }
