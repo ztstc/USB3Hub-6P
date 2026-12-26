@@ -84,6 +84,10 @@ CONFIG_LV_PERF_MONITOR_ALIGN_TOP_LEFT=y
 # perf log 走 printf；否则 LVGL 没有注册 print callback，日志会被丢掉。
 CONFIG_LV_LOG_PRINTF=y
 
+# OTA 自动检查：开机联网后约 5 分钟首次检查，之后每 24 小时一次。
+# 只检查并提示新版本，不自动安装；设备长期不断电时也能再次发现更新。
+CONFIG_OTA_AUTO_CHECK_HOURS=24
+
 # FreeRTOS 运行时间统计：用于算真实 CPU 占用率（右下角 perf 角标）
 # 代价：每次任务切换多一笔记账（几微秒级），可接受。
 # 时钟源默认 ESP_TIMER（1MHz，约 4290 秒溢出，够用）。

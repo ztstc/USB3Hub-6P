@@ -48,6 +48,8 @@ static void try_ota_check(void)
         return;
     }
     ota_check_async();
+    /* 自动检查同样优先借助在线的上位机获取 manifest（HUB 的 WiFi 可能不能直连 GitHub）。 */
+    if (hostlink_is_online()) hostlink_send_cmd("ota_check_host", 0, NULL, 0);
 }
 
 /**

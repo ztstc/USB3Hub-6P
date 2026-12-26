@@ -428,6 +428,11 @@ static void check_task(void *arg)
     manifest_t m = { 0 };
     esp_err_t err = fetch_manifest(&m);
     if (err != ESP_OK) {
+        /* 上位机转发通常比直连失败慢约 0.5 秒回来；短暂让位，避免界面
+         * 先闪一下"无法连接"再变成"已是最新"。上位机不在线时最多多等 0.7 秒。 */
+        if (err == ESP_ERR_HTTP_CONNECT && !atomic_load(&s_host_manifest_ok)) {
+            vTaskDelay(pdMS_TO_TICKS(700));
+        }
         /* 上位机转发结果可能已经先回来；不要用直连失败把它覆盖掉。 */
         if (!atomic_load(&s_host_manifest_ok)) {
             char msg[48];

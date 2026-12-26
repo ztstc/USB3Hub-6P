@@ -26,6 +26,7 @@ USBHub 6P 是一块 USB3.0 六口智能扩展坞：本固件负责端口状态�
 - **联网**：WiFi STA + NVS 凭据 + SoftAP 手机配网页面（`USBHub-xxxx` 热点）；WiFi/天气/时间同步。
 - **OTA**：检查 GitHub `hub/release/manifest.json`，HTTPS 下载到备用 OTA 分区并回滚确认；上位机也可通过 HID 上传固件到未运行分区。
 - **OTA 回退**：如果 HUB 的 Wi-Fi 网络无法直连 GitHub，手动检查会快速提示无法连接；USBHub Desktop 在线时，HUB 会同时请电脑代取正式 `hub/release/manifest.json` 并经 USB 回传，因此仍可在 HUB 屏幕上看到“已是最新/有新版本”。电脑网络也不可达时请用电脑端“设备配置 → 固件升级”。
+- **自动检查**：开机联网后约 5 分钟首次检查，之后每 24 小时自动检查一次（只检查，不自动安装）；已是最新页也有“重新检查”按钮，无需断电重启。USBHub Desktop 在线时自动检查同样会通过电脑转发 manifest。
 
 ## 组件结构
 

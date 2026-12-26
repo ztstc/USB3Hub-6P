@@ -72,7 +72,9 @@ lv_obj_t *ui_page_build_update(void)
         uiw_text(s, cur, 20, 44, &font_12, C_T2);
         uiw_text(s, "已经是最新版本", 20, 76, &font_14, 0x7FE0B0);
         uiw_text(s, "有新版本时会在这里提示", 20, 102, &font_12, C_T3);
-        /* 只有一个返回按钮（44px 高，手指可点） */
+        /* 已是最新也允许不重启设备直接重新检查。 */
+        uiw_pill_btn_ud(s, 196, 112, 174, 44, "重新检查", 0x17222E, 0x33566F, 0x9CCBF0,
+                        upd_recheck_cb, NULL);
         uiw_pill_btn_ud(s, 386, 112, 160, 44, "返回", 0x16181D, 0x2C3037, C_T2,
                         upd_back_cb, NULL);
         break;
