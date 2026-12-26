@@ -5,7 +5,7 @@
 | 内容 | 路径 |
 |---|---|
 | BOM / 成本明细（第二代设计，2026-12-26） | `BOM_2026-12-26第二代.xlsx` |
-| 第一代 PCB 正/背面预览（README 素材） | `docs/images/hardware/pcb-gen1-front.png`、`pcb-gen1-back.png` |
+| 第一代 PCB 正/背面预览（README 素材） | `assets/images/hardware/pcb-gen1-front.png`、`pcb-gen1-back.png` |
 | 第二代 PCB Gerber（打样中，尚未量产） | `gerber制造文件/2026-12-25第二代.zip` |
 | 外壳 STEP（可选，随作者本地整理） | `外壳/`（当前不纳入 Git） |
 
@@ -32,5 +32,5 @@ PCB 背面含动漫角色图案，作者同意随第二代 Gerber 一起公开�
 
 ## 实物照片
 
-作者实拍已压缩放入 `docs/images/hardware/`（硬件正面/背面/两侧/拆解/连接设备），
+作者实拍已压缩放入 `assets/images/hardware/`（硬件正面/背面/两侧/拆解/连接设备），
 README 已引用。

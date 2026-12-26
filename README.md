@@ -20,16 +20,16 @@
 
 | 端口页 | 波形页 |
 |---|---|
-| ![HUB 端口页](docs/images/readme/hub-page1.png) | ![HUB 波形页](docs/images/readme/hub-page2.png) |
+| ![HUB 端口页](assets/images/readme/hub-page1.png) | ![HUB 波形页](assets/images/readme/hub-page2.png) |
 | **性能页** | **DeepSeek 鲸鱼页（含 DSH 状态胶囊）** |
-| ![HUB 性能页](docs/images/readme/hub-page3.png) | ![HUB 鲸鱼页](docs/images/readme/hub-page8.png) |
+| ![HUB 性能页](assets/images/readme/hub-page3.png) | ![HUB 鲸鱼页](assets/images/readme/hub-page8.png) |
 
 - **端口页**：6 个端口（A1~A5、C6）实时速率、电压、电流、功率与连接/仅供电/空闲状态
 - **波形页**：电流/电压/速率趋势，2px 曲线、量程自动切换、30fps 插值平移
 - **性能页**：ESP32 内存、刷屏耗时、上位机 CPU/GPU 等运行状态
 - **鲸鱼 / DeepSeek 页**：余额、状态胶囊、鲸鱼按压与刷新；DSH 工作中文字波浪高亮
 
-> 更多历史页面（远程开机 WOL、DeepSeek 经典余额页、待机时间/天气、音乐歌词/频谱、设置等）见 `docs/` 记录；鲸鱼页素材声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+> 鲸鱼页素材声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 2. 上位机主要页面
 
@@ -37,31 +37,31 @@ Windows 客户端 **USBHub Desktop 2.0.2**：
 
 ### 实时监控 / 端口趋势
 
-![上位机实时监控](docs/images/readme/desktop-monitor.png)
+![上位机实时监控](assets/images/readme/desktop-monitor.png)
 
 ### 自动化任务
 
-![上位机自动化任务配置](docs/images/readme/desktop-automation.png)
+![上位机自动化任务配置](assets/images/readme/desktop-automation.png)
 
 > 监控页还包含数据录制（CSV）、WiFi/天气/页面显示/壁纸设置、固件 OTA、自动更新检查；自动化支持电脑开关机、程序运行/停止、HUB 有 USB 设备插入（数据/仅供电/任一）。
 
 ## 3. 实物拍摄
 
-作者实拍的 **第一代样机**，已压缩后放入 [`docs/images/hardware/`](docs/images/hardware/)：
+作者实拍的 **第一代样机**，已压缩后放入 [`assets/images/hardware/`](assets/images/hardware/)：
 
 | 正面 | 连接 USB 设备 |
 |---|---|
-| ![实物正面](docs/images/hardware/hardware-front.jpg) | ![连接设备正面](docs/images/hardware/hardware-connected.jpg) |
+| ![实物正面](assets/images/hardware/hardware-front.jpg) | ![连接设备正面](assets/images/hardware/hardware-connected.jpg) |
 | **侧面左（USB-A 口）** | **侧面右** |
-| ![侧面左](docs/images/hardware/hardware-left.jpg) | ![侧面右](docs/images/hardware/hardware-right.jpg) |
+| ![侧面左](assets/images/hardware/hardware-left.jpg) | ![侧面右](assets/images/hardware/hardware-right.jpg) |
 | **背面（Type-C 供电/上行）** | **拆解（ESP32-S3 主板 + 屏幕）** |
-| ![背面](docs/images/hardware/hardware-back.jpg) | ![拆解](docs/images/hardware/hardware-teardown.jpg) |
+| ![背面](assets/images/hardware/hardware-back.jpg) | ![拆解](assets/images/hardware/hardware-teardown.jpg) |
 
 ## 4. 配网页面
 
 HUB 开启 **手机配网** 后，手机连接设备热点（`USBHub-xxxx`），自动弹出或打开配网页：
 
-![手机配网页面](docs/images/readme/provisioning-portal.png)
+![手机配网页面](assets/images/readme/provisioning-portal.png)
 
 流程：手机连上 HUB 配网热点 → 在页面选择或手动输入 WiFi SSID → 输入密码（开放网络留空）→ 可选填写电脑开机 MAC → 点“保存并连接” → HUB 切回 STA 模式并关闭配网热点。页面右上角显示设备热点名，支持重新扫描网络。
 
@@ -102,7 +102,7 @@ flowchart TB
 1. **HUB 端**：CH637W 提供 USB 设备连接状态与速率；INA3221 采集 6 路电压/电流/功率（5Hz）；ESP32-S3 汇总为状态快照并刷新 LVGL 页面，同时通过 USB HID/CDC 向 Windows 上位机发送 `state`。
 2. **上位机端**：Rust core 接收 HID/CDC 数据 → 驱动 WebView2 实时卡片、趋势图、自动化规则和 CSV 录制；通过 `cfg`/`ctl`/`cmd` 下发设置、页面切换和远程关机请求。
 3. **扩展链路**：DSH Host 插件经局域网 UDP 19821 向 HUB 推送工作状态；HUB 通过 Wi-Fi HTTPS 查询 DeepSeek 余额、天气和时间，并从 GitHub 仓库检查/下载 OTA 更新。
-4. **发布链路**：上位机与 HUB 的更新检查统一指向 GitHub 仓库 [`ztstc/USB3Hub-6P`](https://github.com/ztstc/USB3Hub-6P)：上位机走 Releases / `desktop/release/manifest.json`；HUB 固件走 `hub/release/manifest.json`；演示板走 `demo/release/manifest.json`。
+4. **发布链路**：上位机与 HUB 的更新检查统一指向 GitHub 仓库 [`ztstc/USB3Hub-6P`](https://github.com/ztstc/USB3Hub-6P)：上位机走 Releases / `desktop/release/manifest.json`；HUB 固件走 `hub/release/manifest.json`。
 
 ## 6. 硬件版本与交付物
 
@@ -110,7 +110,7 @@ flowchart TB
 
 | 第一代 PCB 正面预览 | 第一代 PCB 背面预览（含角色图案） |
 |---|---|
-| ![第一代 PCB 正面](docs/images/hardware/pcb-gen1-front.png) | ![第一代 PCB 背面](docs/images/hardware/pcb-gen1-back.png) |
+| ![第一代 PCB 正面](assets/images/hardware/pcb-gen1-front.png) | ![第一代 PCB 背面](assets/images/hardware/pcb-gen1-back.png) |
 
 - 第二代设计 Gerber（**打样中，尚未量产**）：[hardware/gerber制造文件/2026-12-25第二代.zip](hardware/gerber制造文件/2026-12-25第二代.zip)
 - 第二代 BOM（设计版）：[hardware/BOM_2026-12-26第二代.xlsx](hardware/BOM_2026-12-26第二代.xlsx)
@@ -126,17 +126,11 @@ PCB 背面含出处不明的角色图案，已按同一权利声明处理，详�
 ├─ desktop/                   Windows 上位机源码（Rust core + HTML/CSS/JS + WebView2）
 ├─ hardware/                  硬件交付物：第一代预览、第二代设计 Gerber、第二代 BOM
 ├─ plugins/dsh-hub-status/    DSH Host 状态心跳插件（UDP 19821）
-├─ sim/                       LVGL 桌面仿真器源码
-├─ tools/                     真机 HID 烧录/截屏/性能测量/OTA 发布等脚本
-├─ tests/                     协议测试、交互回归、假 DSH 状态发送器
-├─ docs/                      设计、协议、硬件审查、性能优化与测试记录
-│  ├─ images/readme/          README 截图
-│  └─ images/hardware/        第一代实拍照片与 PCB 预览
 ├─ hub/release/               HUB 固件 OTA manifest + 0.9.58 固件包
-├─ demo/release/              演示板 OTA manifest + 固件包
 ├─ desktop/release/           Windows 客户端更新清单
-├─ out/                       本地发布产物（不纳入 Git；发布请走 GitHub Releases）
-└─ backup/  archive/  tmp/    本地历史/归档/临时文件（不纳入 Git）
+├─ assets/images/             README 截图、第一代实拍照片与 PCB 预览
+├─ LICENSE / THIRD_PARTY_NOTICES.md
+└─ README.md
 ```
 
 ### 不包含在本仓库中的内容
@@ -158,7 +152,7 @@ idf.py -B build_hub_fixed build
 # 产物：build_hub_fixed\usbhub.bin
 ```
 
-工程配置为 ESP32-S3 N16R8（16MB Flash / 8MB Octal PSRAM），屏幕 QSPI 40MHz，双 OTA 分区。首次烧录分区/引导见 `docs/OTA升级方案.md` 及 `tools/hid_flash.py`。
+工程配置为 ESP32-S3 N16R8（16MB Flash / 8MB Octal PSRAM），屏幕 QSPI 40MHz，双 OTA 分区。首次烧录请用 esptool 同时写入 bootloader / partition-table / ota_data / usbhub.bin，或使用 GitHub Releases 的固件包。
 
 ### 上位机（Windows）
 
@@ -170,21 +164,6 @@ npm install
 npx tauri build --no-bundle
 # 产物：src-tauri\target\release\usbhub-desktop.exe
 # 发布时命名为：USBHub-Desktop-2.0.2.exe
-```
-
-### 测试
-
-```powershell
-# Rust 单元测试（含自动化的 USB 数据/仅供电/任意分类）
-cd desktop\src-tauri
-cargo test --release
-
-# Windows 客户端全量冒烟（会临时启动应用、要求 HUB 已连接）
-cd ..\..
-node desktop\tests\smoke-rust-core.mjs
-
-# 真机 HID 交互回归（无上位机占用 HID 时）
-python tests\ui_interaction_regression.py
 ```
 
 ## 上位机自动化条件
@@ -205,19 +184,18 @@ USB 判定：端口协商到速率（1.5M/12M/480M/5G）为数据设备；无数
 - HUB 屏幕波形页：5Hz 原始历史采集（24秒环形缓冲）；显示最近 60 个原始点（12秒），保持原始形状、2px 线宽；chart 位置按新历史到达触发自适应30fps插值，避免周期性停顿。
 - 上位机“端口趋势”：刷新率可选 0.5 / 1 / 2 / 5 Hz，通过 `cfg.state_ms`（200..2000ms）同步给 HUB，并保存到 NVS；上位机最多保留 120 条趋势点。
 - **电压/电流最高有效采样率为 5Hz**（INA3221 采集通道节拍）；USB 速率寄存器固件按20Hz轮询，但当前随统一状态包发送（最高5Hz档）。
-- 截图中的波形/数值来自实际接入设备；`docs/屏幕交互性能优化-2026-12-26.md` 记录了各轮性能数据与失败回退。
+- 截图中的波形/数值来自实际接入设备。
 
 ## 仓库与发布
 
 本仓库：**<https://github.com/ztstc/USB3Hub-6P>**
 
 - 主仓库根目录即项目根目录；`main` 为公开分支，旧开发历史/备份分支只保留在作者本地。
-- 原 `hub-ota` 的 OTA 发布历史已合并到本仓库：`hub/release/`（HUB 固件）、`demo/release/`（演示板）、`desktop/release/`（Windows 客户端更新清单）。
+- 原 `hub-ota` 的 OTA 发布历史已合并到本仓库：`hub/release/`（HUB 固件）、`desktop/release/`（Windows 客户端更新清单）。
 - 更新检查地址已统一指向 `ztstc/USB3Hub-6P`：
   - 上位机：GitHub Releases / `desktop/release/manifest.json`（`desktop/src-tauri/src/core_backend.rs` 的 `UPDATE_REPO`）
   - HUB 固件：`https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main/hub/release/manifest.json`
-  - 演示板：`https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main/demo/release/manifest.json`
-  - 时间同步的 HTTPS Date 回退也指向新仓库的 demo manifest
+  - 时间同步的 HTTPS Date 回退：`https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main/hub/release/manifest.json`
 - 发布新版本时：把构建产物上传到对应路径或 GitHub Releases，并更新对应 manifest 的 version/url/size/notes。
 
 ## 许可与素材声明
@@ -227,7 +205,3 @@ USB 判定：端口协商到速率（1.5M/12M/480M/5G）为数据设备；无数
 鲸鱼图像等素材的许可/来源说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，其中包含权利声明全文。
 
 > 如果你认为 ztstc/USB3Hub-6P/ 中有素材侵犯了你的权利，请在本仓库开一条 issue，说明文件名与依据，我们会在核实后立即替换或移除，不附加其它条件。我们也欢迎直接提供可自由再分发的替代素材。
-
-## 文档索引
-
-更多设计、协议、硬件和测试记录见 [`docs/README.md`](docs/README.md)。

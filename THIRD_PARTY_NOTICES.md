@@ -7,14 +7,14 @@
 
 - `firmware/hub/components/ui/src/whale_img.c`（由鲸鱼源码图片转换得到的 LVGL
   图片数组，嵌入在固件中）
-- `docs/images/readme/hub-page8.png` 等 README 截图中显示出的鲸鱼图像
+- `assets/images/readme/hub-page8.png` 等 README 截图中显示出的鲸鱼图像
 
 该鲸鱼素材的来源与授权状态不明确，本项目不对其主张任何权利，也不以 MIT
 许可证对其再许可。若权利人提出异议，我们会按下方声明处理。
 
 ## PCB 背面角色图案与 Gerber
 
-- `docs/images/hardware/pcb-gen1-back.png`（第一代 PCB 背面预览）
+- `assets/images/hardware/pcb-gen1-back.png`（第一代 PCB 背面预览）
 - `hardware/gerber制造文件/2026-12-25第二代.zip`（含背面角色图案的第二代 Gerber）
 
 PCB 背面的角色图案同样不是本项目原创，来源与授权状态不明确，不属于 MIT

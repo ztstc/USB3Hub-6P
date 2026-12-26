@@ -213,7 +213,7 @@ static bool ts_try_sync_once(void)
  * 响应头里的 Date 校时：它同样是"网络真实时间"，不是编译时间。 */
 static bool ts_http_date_once(void)
 {
-    const char *url = "https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main/demo/release/manifest.json";
+    const char *url = "https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main/hub/release/manifest.json";
     esp_http_client_config_t cfg = {
         .url = url,
         .crt_bundle_attach = esp_crt_bundle_attach,

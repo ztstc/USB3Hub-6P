@@ -51,12 +51,13 @@ hardware/gerber制造文件/*第一代.zip
 
 # ---------- screen vendor demos / reference code (not ours) ----------
 display-tft-*/
-sim/build/
-sim/out/
-sim/win/
-sim/fonts/
 WOL/
 ota-repo-template/
+docs/
+sim/
+demo/
+tests/
+tools/
 
 # ---------- screenshots / images ----------
 *.png
@@ -65,21 +66,19 @@ ota-repo-template/
 *.webp
 *.bmp
 
-# README / docs assets produced by this project
-!docs/images/dsh-hub-status/*.png
-!docs/images/readme/*.png
-!docs/images/hardware/*.png
-!docs/images/hardware/*.jpg
-!docs/images/hardware/*.jpeg
-!docs/images/hardware/*.webp
+# README assets produced by this project
+!assets/images/readme/*.png
+!assets/images/hardware/*.png
+!assets/images/hardware/*.jpg
+!assets/images/hardware/*.jpeg
+!assets/images/hardware/*.webp
 
-# Tauri icon (docs/images/hardware is whitelisted above for author-supplied photos)
+# App icon
 !desktop/src-tauri/icons/icon.png
 # Own second-generation Gerber (published with the same asset-rights notice)
 !hardware/gerber制造文件/2026-12-25第二代.zip
 # OTA firmware payloads tracked in this repository (raw GitHub OTA channel)
 !hub/release/*.bin
-!demo/release/*.bin
 
 # ---------- local settings / secrets ----------
 settings.json
@@ -88,5 +87,5 @@ desktop/src-tauri/*.pem
 desktop/src-tauri/*.key
 .env
 
-# raw camera originals (optimized copies under docs/images/hardware are tracked)
+# raw camera originals (optimized copies under assets/images/hardware are tracked)
 实拍图片/
