@@ -1680,32 +1680,43 @@ fn update_manifest_result(body: &str, current: &str) -> Value {
     })
 }
 
+fn check_update_manifest(current: &str) -> Option<Value> {
+    // 兼容 OTA 仓库风格：没有 GitHub Release 时，用仓库里的
+    // desktop/release/manifest.json：{"version":"2.0.2","url":"https://github.com/...exe","notes":"..."}
+    match winhttp_get_json("raw.githubusercontent.com", &format!("/{}/main/desktop/release/manifest.json", UPDATE_REPO), "") {
+        Ok((200, body)) => Some(update_manifest_result(&body, current)),
+        Ok((404, _)) | Ok((0, _)) | Err(_) => None,
+        Ok((status, _)) => Some(json!({"ok":false,"current":current,"repo":UPDATE_REPO,"error":format!("更新清单 HTTP {}", status)})),
+    }
+}
+
 pub fn check_app_update() -> Value {
     let current = env!("CARGO_PKG_VERSION");
     match winhttp_get_json("api.github.com", &format!("/repos/{}/releases/latest", UPDATE_REPO), "") {
         Ok((200, body)) => update_release_result(&body, current),
-        Ok((404, _)) => {
-            // 兼容旧 OTA 仓库风格：若没有 GitHub Release，可把更新清单放到仓库
-            // desktop/release/manifest.json：{"version":"2.0.1","url":"https://github.com/...exe","notes":"..."}
-            match winhttp_get_json("raw.githubusercontent.com", &format!("/{}/main/desktop/release/manifest.json", UPDATE_REPO), "") {
-                Ok((200, body)) => update_manifest_result(&body, current),
-                Ok((404, _)) | Ok((0, _)) => json!({
-                    "ok": true, "available": false, "current": current, "latest": "",
-                    "repo": UPDATE_REPO, "source": "none", "no_release": true,
-                    "error": "",
-                    "message": "GitHub 仓库暂无可检查的上位机 Release 或 desktop/release/manifest.json"
-                }),
-                Ok((status, _)) => json!({"ok":false,"current":current,"repo":UPDATE_REPO,"error":format!("更新清单 HTTP {}", status)}),
-                Err(e) => json!({"ok":false,"current":current,"repo":UPDATE_REPO,"error":format!("更新清单请求失败: {}", e)}),
-            }
-        }
+        Ok((404, _)) => match check_update_manifest(current) {
+            Some(v) => v,
+            None => json!({
+                "ok": true, "available": false, "current": current, "latest": "",
+                "repo": UPDATE_REPO, "source": "none", "no_release": true,
+                "error": "",
+                "message": "GitHub 仓库暂无可检查的上位机 Release 或 desktop/release/manifest.json"
+            }),
+        },
+        // 有些网络屏蔽 api.github.com 或触发限流；此时改走 raw manifest，仍能检查更新。
+        Err(e) => match check_update_manifest(current) {
+            Some(v) => v,
+            None => json!({"ok":false,"current":current,"repo":UPDATE_REPO,"error":format!("网络错误: {}", e)}),
+        },
         Ok((status, body)) => {
+            if matches!(status, 0 | 403 | 429) {
+                if let Some(v) = check_update_manifest(current) { return v; }
+            }
             let detail = serde_json::from_str::<Value>(&body).ok()
                 .and_then(|v| v.get("message").and_then(|x| x.as_str()).map(|s| s.to_string()))
                 .unwrap_or_default();
             json!({"ok":false,"current":current,"repo":UPDATE_REPO,"error":format!("GitHub API HTTP {}{}", status, if detail.is_empty() { String::new() } else { format!(": {}", detail.chars().take(100).collect::<String>()) })})
         }
-        Err(e) => json!({"ok":false,"current":current,"repo":UPDATE_REPO,"error":format!("网络错误: {}", e)}),
     }
 }
 
@@ -1781,6 +1792,14 @@ mod tests {
         assert_eq!(update_version_cmp("2.0", "2.0.0"), 0);
         assert_eq!(update_version_cmp("1.9.9", "2.0.0"), -1);
         assert_eq!(update_version_cmp("2.0.10", "2.0.9"), 1);
+    }
+
+    #[test]
+    fn update_repo_points_to_public_usb3hub_repo() {
+        assert_eq!(UPDATE_REPO, "ztstc/USB3Hub-6P");
+        let v = update_manifest_result(r#"{"version":"2.0.2","url":"https://github.com/ztstc/USB3Hub-6P/releases/download/v2.0.2/USBHub-Desktop-2.0.2.exe"}"#, "2.0.2");
+        assert_eq!(v["repo"], "ztstc/USB3Hub-6P");
+        assert_eq!(v["available"], false);
     }
 
     #[test]
