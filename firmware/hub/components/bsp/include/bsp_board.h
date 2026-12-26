@@ -4,12 +4,12 @@
  * @brief 板级初始化与统一状态快照（V1.7：只读观测架构）
  *
  * 调用顺序：bsp_monitor_init() 先建 I2C0 总线（INA3221×2），
- * 随后 bsp_hub_init() 用 I2C1 读 CH637W SMBus。bsp_board_init()
+ * 随后 bsp_hub_init() 用 I2C1 读 CH637X SMBus。bsp_board_init()
  * 已按正确顺序编排，业务代码直接调它即可。
  *
  * 【V1.7】不再有 bsp_power_init()、不再逐口上电：
- * 端口电源由 CH637W 的 PWREN1#/2# 组级直驱 CH217A EN#，
- * 主机离线时的端口断电语义由 CH637W 自身决定，MCU 不干预。
+ * 端口电源由 CH637X 的 PWREN1#/2# 组级直驱 CH217A EN#，
+ * 主机离线时的端口断电语义由 CH637X 自身决定，MCU 不干预。
  */
 
 #include <stdbool.h>

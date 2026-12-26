@@ -46,7 +46,7 @@ menu "BSP config"
             AXS15231E 内置触摸挂在 I2C0 上（SDA/SCL = GPIO17/18），与两颗
             INA3221 共用总线，从地址 0x3B 不与 0x40/0x41 冲突。这是 H-13
             定案的方案 B：ESP32-S3 只有 2 个 I2C 控制器，I2C1 必须留给
-            CH637W 的 SMBus。
+            CH637X 的 SMBus。
 
             打开后同样需要 espressif/esp_lcd_axs15231b 组件（它带
             esp_lcd_touch 依赖）。未拉组件时会直接在编译期报错并提示
@@ -115,7 +115,7 @@ menu "BSP config"
                 V1.7: the INA3221 CRITICAL/WARNING/PV/TC pins are open-drain
                 and are NOT wired to the MCU on this board. Port protection is
                 entirely handled by CH217A (autonomous current limiting,
-                thermal shutdown, auto-recovery); CH637W PWREN# drives EN#
+                thermal shutdown, auto-recovery); CH637X PWREN# drives EN#
                 and FLAG# is wire-ORed into OVCUR1#/2# for the host.
                 Enabling this only latches comparator results into 0x0F for
                 optional software polling. Never treat these flags as a

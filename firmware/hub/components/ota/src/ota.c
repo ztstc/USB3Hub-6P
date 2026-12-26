@@ -182,7 +182,7 @@ static esp_err_t http_get(const char *url, char *buf, int cap, int *out_len,
 
     esp_http_client_set_method(c, HTTP_METHOD_GET);
     esp_http_client_set_header(c, "Accept", accept ? accept : "application/json");
-    esp_http_client_set_header(c, "User-Agent", "usbhub-ota/1");
+    esp_http_client_set_header(c, "User-Agent", "USBHub-6P/1");
 
     esp_err_t err = esp_http_client_open(c, 0);
     if (err != ESP_OK) { esp_http_client_cleanup(c); return err; }

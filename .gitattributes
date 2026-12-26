@@ -1,0 +1,11 @@
+# Keep CAD originals and binary deliverables byte-for-byte unchanged.
+*.STEP -text
+*.step -text
+*.SLDPRT -text
+*.SLDASM -text
+*.zip -text
+*.bin -text
+*.png -text
+*.jpg -text
+*.jpeg -text
+*.xlsx -text

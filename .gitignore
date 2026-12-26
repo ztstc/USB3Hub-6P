@@ -37,7 +37,6 @@ host/
 
 # ---------- hardware: third-party / heavy / not for publication ----------
 hardware/enclosure/
-hardware/外壳/
 hardware/datasheets/
 hardware/netlists/
 hardware/gerber/*.zip
@@ -48,6 +47,13 @@ hardware/gerber制造文件/*第一代.zip
 *.stl
 *.SLDPRT
 *.SLDASM
+
+# Public enclosure CAD originals (author approved upload)
+!hardware/外壳/外壳1.STEP
+!hardware/外壳/外壳2.STEP
+!hardware/外壳/建模素材/PCB.step
+!hardware/外壳/建模素材/PCB1.SLDPRT
+!hardware/外壳/建模素材/装配体.SLDASM
 
 # ---------- screen vendor demos / reference code (not ours) ----------
 display-tft-*/
@@ -82,7 +88,7 @@ tools/
 
 # ---------- local settings / secrets ----------
 settings.json
-host/tauri-prototype/../*/config.json
+desktop/*/config.json
 desktop/src-tauri/*.pem
 desktop/src-tauri/*.key
 .env

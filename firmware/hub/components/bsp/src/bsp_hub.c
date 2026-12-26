@@ -1,6 +1,6 @@
 /**
  * @file bsp_hub.c
- * @brief CH637W 状态读取：SMBus 主机（硬件 I2C1）+ 块读解析
+ * @brief CH637X 状态读取：SMBus 主机（硬件 I2C1）+ 块读解析
  *
  * 为什么从 GPIO 模拟改成硬件 I2C：
  *   bit-bang 的时序靠 esp_rom_delay_us() 忙等，一旦在某个 bit 中间被高优先级

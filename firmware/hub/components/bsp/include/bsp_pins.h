@@ -86,7 +86,7 @@
 #else  /* ================= 自绘 HUB 主板 ================= */
 
 /* 约束（ESP32-S3-WROOM-1-N16R8）：
- *  - GPIO19/20 固定给 USB D-/D+，接 CH637W 的 7# 下行口（USB-Serial-JTAG）
+ *  - GPIO19/20 固定给 USB D-/D+，接 CH637X 的 7# 下行口（USB-Serial-JTAG）
  *  - GPIO33~37 被 Octal PSRAM 占用，不可用
  *  - GPIO0 / 3 / 45 / 46 为 strapping，避免用于 I2C/中断
  *  - GPIO43/44 默认给 UART0 日志 */
@@ -116,14 +116,14 @@
 
 /* 触摸：AXS15231E 内置触摸（I2C，与采样共 I2C0）
  * H-13 定案（方案 B）：I2C0 @400kHz → INA3221 #0/#1 + 触摸 0x3B（GPIO17/18）
- *                     I2C1 @100kHz → CH637W SMBus 0x16（GPIO39/38）
+ *                     I2C1 @100kHz → CH637X SMBus 0x16（GPIO39/38）
  * 板上只需要**一对** 4.7kΩ 上拉，不要再给触摸单独拉一组。 */
 #define BSP_TOUCH_SDA       BSP_SENS_SDA
 #define BSP_TOUCH_SCL       BSP_SENS_SCL
 #define BSP_TOUCH_INT       (15)
 #define BSP_TOUCH_RST       (16)
 
-/* CH637W SMBus 从机（地址 0x16） */
+/* CH637X SMBus 从机（地址 0x16） */
 #define BSP_SMB_CLK         (39)
 #define BSP_SMB_DAT         (38)
 

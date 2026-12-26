@@ -3,5 +3,5 @@
   "url": "https://github.com/ztstc/USB3Hub-6P/releases/download/v2.0.2/USBHub-Desktop-2.0.2.exe",
   "notes": "USBHub Desktop 2.0.2：新增 USB插入/程序停止自动化条件、可调0.5-5Hz刷新率、WOL长按修复配套固件0.9.58。",
   "file": "USBHub-Desktop-2.0.2.exe",
-  "size": 9859072
+  "size": 9840640
 }

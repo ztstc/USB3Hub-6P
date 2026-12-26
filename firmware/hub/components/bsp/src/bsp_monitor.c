@@ -21,11 +21,11 @@
  * 【V1.7 零点标定的前提变化】
  * V1.6 时 bsp_board_init() 先调本 init()、再由 MCU 逐口上电，所以 init()
  * 执行时 6 个口的 CH217A EN# 确定全关，总线真正空载。
- * V1.7 起 EN# 交给 CH637W 的 PWREN# 组级直驱，MCU 不再保证启动时端口
- * 无电（若 CH637W 上电即默认使能下游 VBUS、或热重启时口上仍插着设备）。
+ * V1.7 起 EN# 交给 CH637X 的 PWREN# 组级直驱，MCU 不再保证启动时端口
+ * 无电（若 CH637X 上电即默认使能下游 VBUS、或热重启时口上仍插着设备）。
  * 因此 zero_calibrate() 增加一道保险：**只把确实空载的通道计入零点平均**，
  * 带载通道直接跳过并保持零点为 0，避免把设备电流误标定成偏移。
- * 这是"只读架构"下唯一还能做的补偿；EVT 需实测 CH637W 上电时 PWREN# 的
+ * 这是"只读架构"下唯一还能做的补偿；EVT 需实测 CH637X 上电时 PWREN# 的
  * 默认态，并在必要时把标定挪到确认空载的时刻。
  */
 
@@ -234,7 +234,7 @@ static void monitor_fix_port_sign(int ch, ina3221_conv_t *v)
 #if MON_DO_ALERT
 /* V1.7：CRITICAL / WARNING / PV / TC 四个 alert 脚都是 open-drain，
  * 本板全部未接 MCU，也不作为保护路径。
- * 端口保护只由 CH217A 自主完成；CH637W 的 PWREN1#/2# 组级直驱 EN#，
+ * 端口保护只由 CH217A 自主完成；CH637X 的 PWREN1#/2# 组级直驱 EN#，
  * FLAG# 开漏线与到 OVCUR1#/2# 上报主机。
  * 这里使能 CEN/WEN 只是让比较器结果锁存到 0x0F 的 flag 位供软件轮询，
  * 不触发中断、不干扰其它 I2C 器件、更不会关断任何端口。

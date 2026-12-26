@@ -3,20 +3,17 @@
 一套完整的 USB3.0 六口智能扩展坞项目：**ESP32-S3 HUB 固件 + Windows 上位机 + 硬件交付物 + 协议/测试文档**。
 
 > 当前源码版本：**固件 0.9.58 / 上位机 2.0.2**  
-> 主要硬件：ESP32-S3 + CH637W USB3 HUB + INA3221×2（6 路电压/电流/功率）+ **YDP302BT003-V1A** 3.02英寸 170×560 触摸横屏（AXS15231E，QSPI 40MHz）。
+> 主要硬件：ESP32-S3 + CH637X USB3 HUB + INA3221×2（6 路电压/电流/功率）+ **YDP302BT003-V1A** 3.02英寸 170×560 触摸横屏（AXS15231E，QSPI 40MHz）。
 
 ## 项目亮点
 
-- **真机 HUB 屏幕**：端口实时状态、电压/电流/上传下载波形、性能页、远程开机（WOL）、DeepSeek 余额、DSH 工作状态、音乐歌词/频谱等可选页面；支持触摸拖动、速度惯性翻页、首尾页橡皮筋回弹与重复点击防误翻页。
-- **Windows 上位机（Rust + 系统 WebView2）**：六口实时监控、趋势图、CSV 数据录制、WiFi/天气/显示设置、自动化任务、固件 OTA、壁纸上传、开机自启动等。这是唯一在用的客户端，不再保留旧 Electron/Python 版本。
-- **DSH 工作状态联动**：局域网 UDP 心跳把 DSH 工作中状态同步到 HUB；余额页/鲸鱼页用单个合并状态胶囊展示 API 与 DSH 状态，工作中使用**文字波浪高亮**（只高亮文字，不改胶囊底色）。
+- **真机 HUB 屏幕**：端口实时状态、电压/电流/上传下载波形、性能页、远程开机（WOL）、DeepSeek 余额、DSH 工作状态、音乐歌词/频谱等可选页面；
+- **Windows 上位机（Rust + 系统 WebView2）**：六口实时监控、趋势图、CSV 数据录制、WiFi/天气/显示设置、自动化任务、固件 OTA、壁纸上传、开机自启动、获取电脑性能信息等。
+- **DSH 工作状态联动**：局域网 UDP 心跳把 DSH 工作中状态同步到 HUB；余额页/鲸鱼页展示 API 与 DSH 状态。
 - **自动化任务**：电脑开机/关机（HUB 端执行）、程序运行、程序停止运行、HUB 有 USB 设备插入（数据设备 / 仅供电 / 数据或供电，上位机端执行）；满足条件延时后自动切换 HUB 主页面。
-- **可调波形刷新率**：上位机监控页支持 0.5 / 1 / 2 / 5 Hz 实时状态与趋势刷新；5Hz 对应固件电压/电流 5Hz 采集上限。
-- **可维护的测试**：ESP-IDF 固件、Rust 单元测试、Windows 客户端 WebView2 冒烟测试、HID 交互性能回归、DSH 心跳协议测试。
+- **可调波形刷新率**：上位机监控页支持 0.5 / 1 / 2 / 5 Hz 实时状态与趋势刷新。
 
 ## 1. HUB 屏幕主要页面
-
-真机 0.9.58 HID 帧缓冲截屏（560×170）：
 
 | 端口页 | 波形页 |
 |---|---|
@@ -25,9 +22,9 @@
 | ![HUB 性能页](assets/images/readme/hub-page3.png) | ![HUB 鲸鱼页](assets/images/readme/hub-page8.png) |
 
 - **端口页**：6 个端口（A1~A5、C6）实时速率、电压、电流、功率与连接/仅供电/空闲状态
-- **波形页**：电流/电压/速率趋势，2px 曲线、量程自动切换、30fps 插值平移
-- **性能页**：ESP32 内存、刷屏耗时、上位机 CPU/GPU 等运行状态
-- **鲸鱼 / DeepSeek 页**：余额、状态胶囊、鲸鱼按压与刷新；DSH 工作中文字波浪高亮
+- **波形页**：电流/电压/速率趋势，2px 曲线、量程自动切换
+- **性能页**：电脑CPU、GPU、内存、网速
+- **鲸鱼 / DeepSeek 页**：余额查、DSH 工作中状态 鲸鱼娘可以rua~
 
 > 鲸鱼页素材声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -47,14 +44,14 @@ Windows 客户端 **USBHub Desktop 2.0.2**：
 
 ## 3. 实物拍摄
 
-作者实拍的 **第一代样机**，已压缩后放入 [`assets/images/hardware/`](assets/images/hardware/)：
+实拍的 **第一代样机**：
 
 | 正面 | 连接 USB 设备 |
 |---|---|
 | ![实物正面](assets/images/hardware/hardware-front.jpg) | ![连接设备正面](assets/images/hardware/hardware-connected.jpg) |
-| **侧面左（USB-A 口）** | **侧面右** |
+| **侧面左（3USB-A 口）** | **侧面右（2USB-A 口 1USB-C 口）** |
 | ![侧面左](assets/images/hardware/hardware-left.jpg) | ![侧面右](assets/images/hardware/hardware-right.jpg) |
-| **背面（Type-C 供电/上行）** | **拆解（ESP32-S3 主板 + 屏幕）** |
+| **背面（Type-C 供电/上行）** | **拆解（ESP32-S3+CH637X 主板 + 屏幕）** |
 | ![背面](assets/images/hardware/hardware-back.jpg) | ![拆解](assets/images/hardware/hardware-teardown.jpg) |
 
 ## 4. 配网页面
@@ -82,7 +79,7 @@ flowchart TB
     subgraph HUB["USBHub 6P 智能 HUB"]
         HUBMCU["ESP32-S3<br/>Wi-Fi + USB Host + OTA + 双核任务"]
         LCD["LVGL UI<br/>YDP302BT003-V1A 3.02″ 170×560 触摸屏<br/>AXS15231E QSPI 40MHz"]
-        HUBIC["CH637W USB3 HUB<br/>A1~A5 + C6 六口"]
+        HUBIC["CH637X USB3 HUB<br/>A1~A5 + C6 六口"]
         INA["INA3221 ×2<br/>6 路电压/电流/功率采样 5Hz"]
         POWER["5V 供电 / Type-C 上行 / 保护电路"]
         HUBMCU <--> LCD
@@ -99,7 +96,7 @@ flowchart TB
 
 数据链路：
 
-1. **HUB 端**：CH637W 提供 USB 设备连接状态与速率；INA3221 采集 6 路电压/电流/功率（5Hz）；ESP32-S3 汇总为状态快照并刷新 LVGL 页面，同时通过 USB HID/CDC 向 Windows 上位机发送 `state`。
+1. **HUB 端**：CH637X 提供 USB 设备连接状态与速率；INA3221 采集 6 路电压/电流/功率（5Hz）；ESP32-S3 汇总为状态快照并刷新 LVGL 页面，同时通过 USB HID/CDC 向 Windows 上位机发送 `state`。
 2. **上位机端**：Rust core 接收 HID/CDC 数据 → 驱动 WebView2 实时卡片、趋势图、自动化规则和 CSV 录制；通过 `cfg`/`ctl`/`cmd` 下发设置、页面切换和远程关机请求。
 3. **扩展链路**：DSH Host 插件经局域网 UDP 19821 向 HUB 推送工作状态；HUB 通过 Wi-Fi HTTPS 查询 DeepSeek 余额、天气和时间，并从 GitHub 仓库检查/下载 OTA 更新。
 4. **发布链路**：上位机与 HUB 的更新检查统一指向 GitHub 仓库 [`ztstc/USB3Hub-6P`](https://github.com/ztstc/USB3Hub-6P)：上位机走 Releases / `desktop/release/manifest.json`；HUB 固件走 `hub/release/manifest.json`。
@@ -127,15 +124,13 @@ PCB 背面含出处不明的角色图案，已按同一权利声明处理，详�
 | 显示驱动 | AXS15231E，QSPI 40MHz |
 | 厂商资料 / 版本页 | <https://github.com/osptek/display-tft-3.02inch-170x560/tree/main/versions/YDP302BT003-V1A> |
 
-屏幕供应方的示例程序（display-tft demo）不随本仓库分发；本仓库只包含自己编写的 BSP、LVGL 页面和驱动配置。
-
 ## 仓库结构
 
 ```text
 .
 ├─ firmware/hub/              ESP32-S3 HUB 固件源码（ESP-IDF 6 / ESP32-S3 N16R8）
 ├─ desktop/                   Windows 上位机源码（Rust core + HTML/CSS/JS + WebView2）
-├─ hardware/                  硬件交付物：第一代预览、第二代设计 Gerber、第二代 BOM
+├─ hardware/                  硬件交付物：第一代预览、第二代设计 Gerber/BOM、外壳 CAD 原档
 ├─ plugins/dsh-hub-status/    DSH Host 状态心跳插件（UDP 19821）
 ├─ hub/release/               HUB 固件 OTA manifest + 0.9.58 固件包
 ├─ desktop/release/           Windows 客户端更新清单
@@ -143,13 +138,6 @@ PCB 背面含出处不明的角色图案，已按同一权利声明处理，详�
 ├─ LICENSE / THIRD_PARTY_NOTICES.md
 └─ README.md
 ```
-
-### 不包含在本仓库中的内容
-
-- 第三方芯片数据手册（`hardware/datasheets/`）、屏幕供应方 `display-tft-*` demo：版权不属于本项目。
-- 原理图网表（`hardware/netlists/`）：按要求不直接上传。
-- 外壳 CAD 原档（`hardware/外壳/`）以及已停用的历史客户端代码（仅作者本地 archive 留档，不公开、不再维护）。
-- 构建缓存、编译产物、exe/bin、本地固件历史备份、日志与截图临时文件：由 `.gitignore` 排除。
 
 ## 构建
 
@@ -202,7 +190,6 @@ USB 判定：端口协商到速率（1.5M/12M/480M/5G）为数据设备；无数
 本仓库：**<https://github.com/ztstc/USB3Hub-6P>**
 
 - 主仓库根目录即项目根目录；`main` 为公开分支，旧开发历史/备份分支只保留在作者本地。
-- 原 `hub-ota` 的 OTA 发布历史已合并到本仓库：`hub/release/`（HUB 固件）、`desktop/release/`（Windows 客户端更新清单）。
 - 更新检查地址已统一指向 `ztstc/USB3Hub-6P`：
   - 上位机：GitHub Releases / `desktop/release/manifest.json`（`desktop/src-tauri/src/core_backend.rs` 的 `UPDATE_REPO`）
   - HUB 固件：`https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main/hub/release/manifest.json`

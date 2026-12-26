@@ -1,7 +1,7 @@
 #pragma once
 /**
  * @file bsp_hub.h
- * @brief CH637W 状态读取（SMBus 从机 0x16，块读 ≤32 字节）
+ * @brief CH637X 状态读取（SMBus 从机 0x16，块读 ≤32 字节）
  *
  * 寄存器（CH637 手册 5.7 / 5.10）：
  *   0xE4 PortUp_Status   bit6:U3连接 bit5-4:U3速率 bit2:U2连接 bit1-0:U2速率

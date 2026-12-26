@@ -6,7 +6,7 @@
  * 【V1.7 架构变更】
  * 用户决定 ESP32 只读、不干预端口电源：
  *   - 删除 AW9523B（16 位 I2C GPIO 扩展）及其全部 EN# / FLAG# 驱动；
- *   - 6 路 CH217A 的 EN# 由 CH637W 的 PWREN1#/2# 组级直驱，
+ *   - 6 路 CH217A 的 EN# 由 CH637X 的 PWREN1#/2# 组级直驱，
  *     FLAG# 开漏线与到 OVCUR1#/2# 上报主机；
  *   - CH217A 的 1.5A 恒流限流 / 过温关断 / 自恢复完全由器件自主完成；
  *   - ESP32 不再有单口断电、重试、锁定、延迟上电等任何执行能力。
@@ -15,7 +15,7 @@
  * 文件名沿用 bsp_power 是为了不牵动 UI / 上位机 / 文档里已有的
  * bsp_power_charge_mah() 引用，不代表还有电源控制权。
  *
- * 端口电源状态请读 bsp_board_state() 的 hub.port[]（CH637W SMBus）；
+ * 端口电源状态请读 bsp_board_state() 的 hub.port[]（CH637X SMBus）；
  * 「疑似限流」只读提示请读同快照的 anomaly_mask（current_anomaly.h）。
  */
 

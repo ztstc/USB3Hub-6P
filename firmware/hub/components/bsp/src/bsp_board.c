@@ -129,9 +129,9 @@ esp_err_t bsp_board_init(void)
 #endif
 
     /* V1.7：不再有 bsp_power_init()，也不再逐口上电。
-     * 6 路 CH217A 的 EN# 由 CH637W PWREN1#/2# 组级直驱，
-     * 上电时序与主机离线行为完全由 CH637W 决定。 */
-    ESP_LOGI(TAG, "板级初始化完成（只读观测模式，端口电源由 CH637W 管理）");
+     * 6 路 CH217A 的 EN# 由 CH637X PWREN1#/2# 组级直驱，
+     * 上电时序与主机离线行为完全由 CH637X 决定。 */
+    ESP_LOGI(TAG, "板级初始化完成（只读观测模式，端口电源由 CH637X 管理）");
     return ESP_OK;
 }
 

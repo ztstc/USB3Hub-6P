@@ -1804,19 +1804,19 @@ mod tests {
 
     #[test]
     fn update_release_prefers_desktop_exe_asset() {
-        let body = r#"{"tag_name":"v2.0.1","name":"USBHub Desktop 2.0.1","html_url":"https://github.com/ztstc/usbhub-ota/releases/tag/v2.0.1","body":"修复离线卡顿","assets":[{"name":"firmware.bin","browser_download_url":"https://example.invalid/firmware.bin"},{"name":"USBHub-Desktop-Tauri-2.0.1.exe","browser_download_url":"https://github.com/ztstc/usbhub-ota/releases/download/v2.0.1/USBHub-Desktop-Tauri-2.0.1.exe"}]}"#;
+        let body = r#"{"tag_name":"v2.0.1","name":"USBHub Desktop 2.0.1","html_url":"https://github.com/ztstc/USB3Hub-6P/releases/tag/v2.0.1","body":"修复离线卡顿","assets":[{"name":"firmware.bin","browser_download_url":"https://example.invalid/firmware.bin"},{"name":"USBHub-Desktop-2.0.1.exe","browser_download_url":"https://github.com/ztstc/USB3Hub-6P/releases/download/v2.0.1/USBHub-Desktop-2.0.1.exe"}]}"#;
         let v = update_release_result(body, "2.0.0");
         assert_eq!(v["ok"], true);
         assert_eq!(v["available"], true);
         assert_eq!(v["latest"], "2.0.1");
-        assert_eq!(v["asset_name"], "USBHub-Desktop-Tauri-2.0.1.exe");
+        assert_eq!(v["asset_name"], "USBHub-Desktop-2.0.1.exe");
         assert!(v["download_url"].as_str().unwrap().contains("/download/v2.0.1/"));
         assert_eq!(v["notes"], "修复离线卡顿");
     }
 
     #[test]
     fn update_manifest_marks_current_as_latest() {
-        let body = r#"{"version":"2.0.0","url":"https://github.com/ztstc/usbhub-ota/releases/download/v2.0.0/USBHub-Desktop-Tauri-2.0.0.exe","notes":"当前"}"#;
+        let body = r#"{"version":"2.0.0","url":"https://github.com/ztstc/USB3Hub-6P/releases/download/v2.0.0/USBHub-Desktop-2.0.0.exe","notes":"当前"}"#;
         let v = update_manifest_result(body, "2.0.0");
         assert_eq!(v["ok"], true);
         assert_eq!(v["available"], false);
