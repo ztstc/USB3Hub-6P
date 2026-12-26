@@ -47,7 +47,7 @@ Windows 客户端 **USBHub Desktop 2.0.2**：
 
 ## 3. 实物拍摄
 
-作者实拍，已压缩后放入 [`docs/images/hardware/`](docs/images/hardware/)：
+作者实拍的 **第一代样机**，已压缩后放入 [`docs/images/hardware/`](docs/images/hardware/)：
 
 | 正面 | 连接 USB 设备 |
 |---|---|
@@ -104,14 +104,16 @@ flowchart TB
 3. **扩展链路**：DSH Host 插件经局域网 UDP 19821 向 HUB 推送工作状态；HUB 通过 Wi-Fi HTTPS 查询 DeepSeek 余额、天气和时间，并从 GitHub 仓库检查/下载 OTA 更新。
 4. **发布链路**：上位机与 HUB 的更新检查统一指向 GitHub 仓库 [`ztstc/USB3Hub-6P`](https://github.com/ztstc/USB3Hub-6P)：上位机走 Releases / `desktop/release/manifest.json`；HUB 固件走 `hub/release/manifest.json`；演示板走 `demo/release/manifest.json`。
 
-## 6. 硬件交付物与 PCB 预览
+## 6. 硬件版本与交付物
 
-| 第二代 PCB 正面 | 第二代 PCB 背面（含角色图案） |
+**当前照片和 PCB 预览均为第一代样机；第二代硬件仍在打样中。**
+
+| 第一代 PCB 正面预览 | 第一代 PCB 背面预览（含角色图案） |
 |---|---|
-| ![PCB 正面](docs/images/hardware/pcb-v2-front.png) | ![PCB 背面](docs/images/hardware/pcb-v2-back.png) |
+| ![第一代 PCB 正面](docs/images/hardware/pcb-gen1-front.png) | ![第一代 PCB 背面](docs/images/hardware/pcb-gen1-back.png) |
 
-- 第二代 Gerber：[hardware/gerber制造文件/2026-12-25第二代.zip](hardware/gerber制造文件/2026-12-25第二代.zip)
-- 第二代 BOM：[hardware/BOM_2026-12-26第二代.xlsx](hardware/BOM_2026-12-26第二代.xlsx)
+- 第二代设计 Gerber（**打样中，尚未量产**）：[hardware/gerber制造文件/2026-12-25第二代.zip](hardware/gerber制造文件/2026-12-25第二代.zip)
+- 第二代 BOM（设计版）：[hardware/BOM_2026-12-26第二代.xlsx](hardware/BOM_2026-12-26第二代.xlsx)
 - 补充说明：[hardware/README.md](hardware/README.md)
 
 PCB 背面含出处不明的角色图案，已按同一权利声明处理，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

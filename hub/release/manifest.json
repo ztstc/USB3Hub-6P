@@ -1,7 +1,7 @@
-﻿{
-  "version": "0.9.1",
-  "url": "https://github.com/OWNER/usbhub-ota/releases/download/v0.9.1/usbhub.bin",
-  "size": 0,
-  "notes": "OTA test",
+{
+  "version": "0.9.58",
+  "url": "https://raw.githubusercontent.com/ztstc/USB3Hub-6P/main/hub/release/usbhub.bin",
+  "size": 3460720,
+  "notes": "USBHub 6P 0.9.58：WOL 长按墙钟计时修复、波形平滑/文字高亮、DSH 状态胶囊、触摸交互优化；OTA 检查指向 USB3Hub-6P。",
   "project": "usbhub"
 }

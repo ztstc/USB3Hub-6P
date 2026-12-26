@@ -14,7 +14,7 @@
 
 ## PCB 背面角色图案与 Gerber
 
-- `docs/images/hardware/pcb-v2-back.png`（第二代 PCB 背面预览）
+- `docs/images/hardware/pcb-gen1-back.png`（第一代 PCB 背面预览）
 - `hardware/gerber制造文件/2026-12-25第二代.zip`（含背面角色图案的第二代 Gerber）
 
 PCB 背面的角色图案同样不是本项目原创，来源与授权状态不明确，不属于 MIT
