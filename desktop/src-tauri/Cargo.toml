@@ -1,10 +1,10 @@
 [package]
-name = "usbhub-tauri-prototype"
+name = "usbhub-desktop"
 version = "2.0.2"
-description = "USBHub Desktop WebView2 memory prototype"
+description = "USBHub Desktop for Windows"
 authors = ["USBHub"]
 edition = "2021"
-default-run = "usbhub-tauri-prototype"
+default-run = "usbhub-desktop"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

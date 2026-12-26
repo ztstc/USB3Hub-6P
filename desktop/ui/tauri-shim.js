@@ -1,4 +1,4 @@
-// Tauri/WebView2 prototype bridge: exposes the subset of the Electron preload
+// USBHub Desktop WebView2 bridge: exposes the native API subset to renderer.
 // API that the existing renderer uses, so the real UI can load unchanged.
 (function () {
   const T = window.__TAURI__;

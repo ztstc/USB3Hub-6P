@@ -1,5 +1,5 @@
-// Automated smoke test for the Tauri Rust-core prototype.
-// Preconditions: Electron app stopped; HUB connected; exe built with:
+// Automated smoke test for USBHub Desktop (Rust core + WebView2).
+// Preconditions: other app stopped; HUB connected; exe built with:
 //   cargo build --release --features custom-protocol
 // Run: node tests/smoke-rust-core.mjs
 import { spawn, spawnSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const exe = path.join(here, '../src-tauri/target/release/usbhub-tauri-prototype.exe');
+const exe = path.join(here, '../src-tauri/target/release/usbhub-desktop.exe');
 const recordFile = path.join(root, 'tmp/tauri_rust_record_test.csv');
 const env = { ...process.env, USBHUB_RUST_CORE: '1', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9228' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

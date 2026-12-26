@@ -3863,7 +3863,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "usbhub-tauri-prototype"
+name = "usbhub-desktop"
 version = "2.0.2"
 dependencies = [
  "base64 0.22.1",

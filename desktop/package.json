@@ -1,8 +1,8 @@
 {
-  "name": "usbhub-tauri-prototype",
+  "name": "usbhub-desktop",
   "version": "2.0.2",
   "private": true,
-  "description": "USBHub Desktop WebView2 memory prototype",
+  "description": "USBHub Desktop for Windows",
   "scripts": {
     "tauri": "tauri"
   },

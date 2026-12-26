@@ -29,7 +29,7 @@ fn log_line(msg: &str) {
     if let Ok(appdata) = std::env::var("APPDATA") {
         let dir = PathBuf::from(&appdata).join("usbhub-desktop");
         let _ = std::fs::create_dir_all(&dir);
-        if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(dir.join("tauri-prototype.log")) {
+    if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(dir.join("usbhub-desktop.log")) {
             let _ = writeln!(f, "{}", msg);
         }
     }
@@ -674,7 +674,7 @@ fn main() {
 
     let app = builder
         .build(tauri::generate_context!())
-        .expect("error while building USBHub Tauri prototype");
+        .expect("error while building USBHub Desktop");
 
     app.run(|app_handle, event| match event {
         RunEvent::ExitRequested { api, .. } => {

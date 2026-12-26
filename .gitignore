@@ -25,7 +25,7 @@ firmware/hub/tmp_*.bin
 firmware/hub/sdkconfig.old
 firmware/idf6-env.bat
 
-# ---------- desktop (Tauri / Rust / Node) ----------
+# ---------- desktop (Rust core / WebView2 / Node) ----------
 desktop/node_modules/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
