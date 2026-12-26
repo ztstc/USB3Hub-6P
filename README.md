@@ -124,14 +124,17 @@ PCB 背面含出处不明的角色图案，已按同一权利声明处理，详�
 .
 ├─ firmware/hub/              ESP32-S3 HUB 固件源码（ESP-IDF 6 / ESP32-S3 N16R8）
 ├─ desktop/                   Windows 上位机源码（Rust core + HTML/CSS/JS + WebView2）
-├─ hardware/                  本项目硬件交付物说明（BOM；Gerber 暂本地保存）
+├─ hardware/                  硬件交付物：第一代预览、第二代设计 Gerber、第二代 BOM
 ├─ plugins/dsh-hub-status/    DSH Host 状态心跳插件（UDP 19821）
 ├─ sim/                       LVGL 桌面仿真器源码
 ├─ tools/                     真机 HID 烧录/截屏/性能测量/OTA 发布等脚本
 ├─ tests/                     协议测试、交互回归、假 DSH 状态发送器
 ├─ docs/                      设计、协议、硬件审查、性能优化与测试记录
 │  ├─ images/readme/          README 截图
-│  └─ images/hardware/        作者补充的实物照片（待上传）
+│  └─ images/hardware/        第一代实拍照片与 PCB 预览
+├─ hub/release/               HUB 固件 OTA manifest + 0.9.58 固件包
+├─ demo/release/              演示板 OTA manifest + 固件包
+├─ desktop/release/           Windows 客户端更新清单
 ├─ out/                       本地发布产物（不纳入 Git；发布请走 GitHub Releases）
 └─ backup/  archive/  tmp/    本地历史/归档/临时文件（不纳入 Git）
 ```
