@@ -40,6 +40,7 @@ void ui_page_perf_tick(void);                         /* 主机性能：收到�
 void ui_page_portstate_tick(void);                    /* 端口状态子页：5Hz 原地刷新 */
 lv_obj_t *ui_page_build_wol(lv_obj_t *parent);        /* 远程开机：长按 + 进度环 */
 void ui_page_wol_tick(void);                          /* WOL 目标变更后刷新页面 */
+bool ui_page_wol_holding(void);                       /* 长按进行中：shell 暂停翻页手势 */
 lv_obj_t *ui_page_build_settings(lv_obj_t *parent);   /* 设置：6 张卡片 */
 lv_obj_t *ui_page_build_deepseek(lv_obj_t *parent);   /* DeepSeek API 余额（可选页） */
 void ui_page_deepseek_tick(void);

@@ -39,19 +39,19 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char *TAG = "pg_wol";
-
 #define BTN_CX        470
 #define BTN_CY        82
 #define WOL_HOLD_MS   3000          /* 长按判定：3 秒 */
-#define WOL_OUT_RADIUS 62           /* 以按钮中心算的容错半径（按钮半径36+26px余量） */
+#define WOL_OUT_RADIUS 110          /* 长按期间允许大范围移动，避免手指轻微滑动就失败 */
+#define WOL_RELEASE_GRACE_MS 350    /* 短时触点丢失/抖动宽限：连续超过此时间才取消 */
+#define WOL_OUT_GRACE_MS     350    /* 明显移出容错区持续此时间才取消 */
 
 /* 长按状态（页面级静态，与模拟器一致） */
 static lv_timer_t *s_wake_tmr;
 static int         s_wake_ms;
-static uint32_t    s_wake_start_us;
-static int         s_miss_ticks;
-static int         s_out_ticks;
+static int64_t     s_wake_start_us;
+static int64_t     s_miss_since_us;
+static int64_t     s_out_since_us;
 static lv_obj_t   *s_wake_arc;
 static lv_obj_t   *s_wake_page;
 static int         s_wake_progress;
@@ -64,6 +64,8 @@ static void wake_abort(void)
     if (s_wake_tmr) { lv_timer_delete(s_wake_tmr); s_wake_tmr = NULL; }
     s_wake_ms = 0;
     s_wake_progress = 0;
+    s_miss_since_us = 0;
+    s_out_since_us = 0;
     if (s_wake_arc) lv_arc_set_value(s_wake_arc, 0);
 }
 
@@ -72,28 +74,30 @@ static void wake_tick_cb(lv_timer_t *t)
     LV_UNUSED(t);
     uint16_t tx = 0, ty = 0;
     bool pressed = false;
-    ui_indev_last_point(&tx, &ty, &pressed);
+    if (!ui_indev_last_point(&tx, &ty, &pressed)) pressed = false;
+    int64_t now = esp_timer_get_time();
+    if (now < s_wake_start_us) s_wake_start_us = now;
 
-    /* 长按用绝对墙钟计时，不再每次固定 +=30ms：LVGL刷屏繁忙时timer回调
-     * 可能迟到，固定累加会让按满3秒实际还不够；并且轻微移动/单帧触点抖动
-     * 不再清零重来。真实松手由 LV_EVENT_RELEASED/PRESS_LOST 立即取消。 */
+    /* 长按用绝对墙钟计时；LVGL 的 RELEASED/PRESS_LOST 不再直接取消。
+     * 手指轻移、压力变化或触摸 INT 的短时毛刺都不能打断一次已经开始的
+     * 长按；只有"持续没有触点"或"持续移出大容错区"超过宽限时间才取消。 */
     if (!pressed) {
-        if (++s_miss_ticks >= 3) { wake_abort(); return; }
-    } else {
-        s_miss_ticks = 0;
+        if (s_miss_since_us == 0) s_miss_since_us = now;
+        if (now - s_miss_since_us >= (int64_t)WOL_RELEASE_GRACE_MS * 1000) wake_abort();
+        return;                 /* 触点短暂丢失期间冻结进度，恢复后墙钟继续 */
     }
+    s_miss_since_us = 0;
+
     int dx = (int)tx - BTN_CX;
     int dy = (int)ty - BTN_CY;
     if (dx * dx + dy * dy > WOL_OUT_RADIUS * WOL_OUT_RADIUS) {
-        /* 明显滑出按钮外围才取消；允许连续两帧位置抖动容错 */
-        if (++s_out_ticks >= 2) { wake_abort(); return; }
-    } else {
-        s_out_ticks = 0;
+        if (s_out_since_us == 0) s_out_since_us = now;
+        if (now - s_out_since_us >= (int64_t)WOL_OUT_GRACE_MS * 1000) wake_abort();
+        return;
     }
+    s_out_since_us = 0;
 
-    uint32_t now = (uint32_t)esp_timer_get_time();
-    if (now < s_wake_start_us) s_wake_start_us = now;
-    s_wake_ms = (int)((now - s_wake_start_us) / 1000u);
+    s_wake_ms = (int)((now - s_wake_start_us) / 1000);
     if (s_wake_ms > 10 * 60 * 1000) {
         wake_abort();
         return;
@@ -112,21 +116,19 @@ static void wake_tick_cb(lv_timer_t *t)
 static void wake_pressed_cb(lv_event_t *e)
 {
     LV_UNUSED(e);
-    if (s_wake_tmr) { lv_timer_delete(s_wake_tmr); s_wake_tmr = NULL; }
+    /* 宽限期内触摸重新出现时继续同一次长按，不把已积累的时间清零。 */
+    if (s_wake_tmr) {
+        s_miss_since_us = 0;
+        s_out_since_us = 0;
+        return;
+    }
     s_wake_ms = 0;
-    s_wake_start_us = (uint32_t)esp_timer_get_time();
-    s_miss_ticks = 0;
-    s_out_ticks = 0;
+    s_wake_start_us = esp_timer_get_time();
+    s_miss_since_us = 0;
+    s_out_since_us = 0;
     s_wake_progress = 0;
     if (s_wake_arc) lv_arc_set_value(s_wake_arc, 0);
     s_wake_tmr = lv_timer_create(wake_tick_cb, 30, NULL);
-}
-
-static void wake_released_cb(lv_event_t *e)
-{
-    LV_UNUSED(e);
-    /* 未满 1.5s 就松手（或滑出按钮）→ 进度回零，不触发 */
-    if (s_wake_ms < WOL_HOLD_MS) wake_abort();
 }
 
 /** 页面销毁：清定时器并断开 arc 句柄，避免 invalidate 野指针 */
@@ -139,6 +141,8 @@ static void page_free_cb(lv_event_t *e)
     s_wake_arc = NULL;
     s_wake_page = NULL;
     s_wake_ms = 0;
+    s_miss_since_us = 0;
+    s_out_since_us = 0;
 }
 
 /**
@@ -158,6 +162,8 @@ static lv_obj_t *wake_image_button(lv_obj_t *p, int cx, int cy, int st)
     if (s_wake_tmr) { lv_timer_delete(s_wake_tmr); s_wake_tmr = NULL; }
     s_wake_ms = 0;
     s_wake_arc = NULL;
+    s_miss_since_us = 0;
+    s_out_since_us = 0;
 
     /* ⚠ 只在静止态覆盖初值：长按进行中页面若被重建，不能把进度打回 0 */
     if (!s_wake_tmr) {
@@ -180,11 +186,10 @@ static lv_obj_t *wake_image_button(lv_obj_t *p, int cx, int cy, int st)
     lv_obj_set_style_radius(btn, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_clip_corner(btn, true, 0);
 
-    lv_obj_add_event_cb(btn, wake_pressed_cb,  LV_EVENT_PRESSED,    NULL);
-    lv_obj_add_event_cb(btn, wake_released_cb, LV_EVENT_RELEASED,   NULL);
-    lv_obj_add_event_cb(btn, wake_released_cb, LV_EVENT_PRESS_LOST, NULL);
-    /* 向外扩26px命中范围：轻微横移仍算同一次长按；明显滑出后 PRESS_LOST
-     * 取消，防止手指滑走还继续触发关机。 */
+    lv_obj_add_event_cb(btn, wake_pressed_cb, LV_EVENT_PRESSED, NULL);
+    /* 不再用 LV_EVENT_RELEASED / LV_EVENT_PRESS_LOST 直接取消：LVGL 在手指
+     * 稍微滑出控件时会发 PRESS_LOST，之前正是它把长按立即打断。取消逻辑
+     * 统一交给 wake_tick_cb 的墙钟 + 宽限时间；真正的持续松手/持续移出仍会取消。 */
     lv_obj_set_ext_click_area(btn, 26);
 
     /* ---- 进度环：必须在按钮之后创建（Z 序在上），原因见文件头 ① ---- */
@@ -235,6 +240,8 @@ lv_obj_t *ui_page_build_wol(lv_obj_t *parent)
     s_wake_arc = NULL;
     s_wake_page = s;
     s_wake_ms = 0;
+    s_miss_since_us = 0;
+    s_out_since_us = 0;
     lv_obj_add_event_cb(s, page_free_cb, LV_EVENT_DELETE, NULL);
 
     bool armed = wol_has_target();
@@ -309,10 +316,17 @@ void ui_page_wol_tick(void)
 {
     if (ui_shell_in_sub()) return;
     if (ui_shell_cur_page() != UI_PG_WOL) return;
+    /* 长按进行中不因上位机在线状态/配置刷新而重建页面（重建会删除长按定时器）。 */
+    if (s_wake_tmr) return;
     int pc_on = hostlink_is_online() ? 1 : 0;
     bool rshut = ui_state()->remote_shutdown;
     if (wol_target_version() != s_target_version ||
         pc_on != s_last_pc_on || rshut != s_last_rshut) {
         ui_shell_rebuild_page(UI_PG_WOL);
     }
+}
+
+bool ui_page_wol_holding(void)
+{
+    return s_wake_tmr != NULL;
 }

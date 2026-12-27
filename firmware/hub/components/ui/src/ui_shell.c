@@ -1086,6 +1086,18 @@ void ui_shell_poll_drag(void)
     /* 子页里不接管翻页（子页有自己的返回/滚动） */
     if (s_sub) { s_poll_down = 0; return; }
 
+    /* WOL 长按进行中：手指轻微移动绝不能被全局翻页手势接管，
+     * 否则页面被拖动/翻走，长按定时器随页面销毁而中断。 */
+    if (ui_page_wol_holding()) {
+        s_poll_down = 0;
+        s_poll_up_cnt = 0;
+        s_dragging = 0;
+        s_drag_started = false;
+        s_drag_dx = 0;
+        s_drag_dy = 0;
+        return;
+    }
+
     uint16_t x = 0, y = 0;
     bool pressed = false;
     if (!ui_indev_last_point(&x, &y, &pressed)) return;
