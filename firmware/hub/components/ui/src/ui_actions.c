@@ -180,9 +180,9 @@ void ui_do_act(int act, int arg)
         /* 同一个长按按钮：电脑在线时发送关机指令，电脑离线时发 WOL 魔术包。 */
         if (hostlink_is_online()) {
             if (st->remote_shutdown) {
-                if (hostlink_send_cmd("shutdown", 3, NULL, 0) == ESP_OK) {
+                if (hostlink_send_cmd("shutdown", 0, NULL, 0) == ESP_OK) {
                     st->wake_state = 2;
-                    ESP_LOGI(TAG, "已通过 HUB 请求上位机关机（3 秒后执行）");
+                    ESP_LOGI(TAG, "长按 3 秒完成，已请求上位机立即关机");
                 }
             }
         } else if (wol_has_target()) {

@@ -638,7 +638,7 @@ const PAGE_NAMES = ['待机', '端口', '波形', '性能', '远程开机', '设
   }
   function updateRemoteShutdownNote() {
     if ($('remoteShutdownNote')) $('remoteShutdownNote').textContent = prefs.allowRemoteShutdown
-      ? '已开启：电脑在线时会保留远程开机页；长按电源按钮 3 秒，松开后约 3 秒电脑关机。'
+      ? '已开启：电脑在线时会保留远程开机页；长按电源按钮 3 秒即执行关机。'
       : '已关闭：电脑在线时远程开机页仍会按原规则隐藏，HUB 发来的关机请求不会执行。';
   }
 
